@@ -2,9 +2,10 @@
 
 Logiciel de gestion d'imprimerie : ventes, caisse et stock, même sans connexion internet.
 
-Ce dépôt contient le **socle de la V1** : le noyau commun, un premier module (Clients) branché de bout en bout, et de quoi lancer le tout sur un ordinateur ou un serveur. Les ventes, la caisse et le stock viendront s'y brancher.
+Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue et Ventes, et de quoi lancer le tout sur un ordinateur ou un serveur. La caisse et le stock viendront s'y brancher.
 
 - [Comprendre le socle](docs/comprendre-le-socle.md) : noyau, modules et événements, expliqués avec des exemples d'imprimerie
+- [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock recevront
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Lancer AskiaPrint sur son ordinateur
@@ -27,6 +28,12 @@ Ajouter un employé (rôles : `proprietaire`, `gerant`, `operateur`) :
 docker compose exec backend python manage.py creer_utilisateur "Awa" --organisation <identifiant affiché à la création> --identifiant 66000000 --role gerant
 ```
 
+Une imprimerie créée avant l'arrivée d'un module doit l'allumer. Allumer Ventes allume aussi Catalogue :
+
+```sh
+docker compose exec backend python manage.py activer_module ventes --organisation <identifiant>
+```
+
 ## Vérifier le code
 
 | Quoi | Commande |
@@ -36,7 +43,7 @@ docker compose exec backend python manage.py creer_utilisateur "Awa" --organisat
 | Tests de l'application | `docker compose exec frontend npm test` |
 | Style et types | `docker compose exec frontend sh -c "npm run lint && npm run types"` |
 
-GitHub relance tout cela à chaque pull request, plus un test de bout en bout qui coupe le réseau, saisit un client et vérifie qu'il arrive au serveur.
+GitHub relance tout cela à chaque pull request, plus un test de bout en bout qui coupe le réseau, saisit un client et des ventes, et vérifie que tout arrive au serveur.
 
 Après un changement de l'API, mettre à jour sa description puis le client TypeScript :
 
@@ -61,8 +68,8 @@ Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'u
 ```
 backend/
   noyau/       organisations, identité, audit, événements, synchronisation
-  modules/     un dossier par module métier (clients)
+  modules/     un dossier par module métier (catalogue, clients, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants
-  modules/     les écrans de chaque module (clients)
+  modules/     les écrans de chaque module
 ```

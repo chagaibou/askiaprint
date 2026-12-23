@@ -18,7 +18,10 @@ export interface OperationLocale {
   motif?: string;
 }
 
-/** Une fiche venue du serveur, rangée par jeu (« clients », plus tard « articles »...). */
+/**
+ * Une fiche venue du serveur, rangée par jeu (« clients », « ventes »...). Si le serveur
+ * lui donne une date `expire_le`, l'appareil l'oublie ensuite pour ne pas se remplir.
+ */
 export interface FicheLocale {
   jeu: string;
   id: string;
@@ -41,6 +44,8 @@ export class BaseLocale extends Dexie {
       fiches: "[jeu+id], jeu",
       meta: "cle",
     });
+    // Retrouve les fiches à oublier (voir `expire_le`) sans parcourir toutes les autres.
+    this.version(2).stores({ fiches: "[jeu+id], jeu, donnees.expire_le" });
   }
 }
 

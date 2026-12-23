@@ -54,7 +54,8 @@ forbidden_modules = ["modules"]
 name = "Les versions s'empilent dans un seul sens"
 type = "layers"
 containers = ["modules"]
-layers = ["clients"]
+# « | » : deux modules du même étage qui ne se connaissent pas.
+layers = ["ventes", "catalogue | clients"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
@@ -62,3 +63,15 @@ name = "Les tables de Clients n'appartiennent qu'à Clients"
 type = "protected"
 protected_modules = ["modules.clients.models"]
 allowed_importers = ["modules.clients"]
+
+[[tool.importlinter.contracts]]
+name = "Les tables de Catalogue n'appartiennent qu'à Catalogue"
+type = "protected"
+protected_modules = ["modules.catalogue.models"]
+allowed_importers = ["modules.catalogue"]
+
+[[tool.importlinter.contracts]]
+name = "Les tables de Ventes n'appartiennent qu'à Ventes"
+type = "protected"
+protected_modules = ["modules.ventes.models"]
+allowed_importers = ["modules.ventes"]

@@ -1,3 +1,4 @@
+import { Delete } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 const STYLES_BOUTON = {
@@ -25,6 +26,36 @@ export function Champ({ libelle, ...props }: ComponentProps<"input"> & { libelle
       <span className="mb-1 block text-sm font-medium">{libelle}</span>
       <input className="min-h-12 w-full rounded-lg border border-trait bg-carte px-3 text-base" {...props} />
     </label>
+  );
+}
+
+/** Une case à cocher dont toute la ligne se touche. */
+export function Case({ libelle, ...props }: Omit<ComponentProps<"input">, "type"> & { libelle: string }) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center gap-3">
+      <input type="checkbox" className="size-6 shrink-0 accent-primaire" {...props} />
+      {libelle}
+    </label>
+  );
+}
+
+const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"];
+
+/** Pavé numérique : évite le clavier du téléphone, qui cache la moitié de l'écran. */
+export function PaveNumerique({ onChiffres, onEffacer }: { onChiffres: (chiffres: string) => void; onEffacer: () => void }) {
+  const style =
+    "flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-trait bg-carte text-xl font-medium hover:bg-fond active:bg-trait";
+  return (
+    <div role="group" aria-label="Pavé numérique" className="grid grid-cols-3 gap-2">
+      {TOUCHES.map((touche) => (
+        <button key={touche} type="button" className={style} onClick={() => onChiffres(touche)}>
+          {touche}
+        </button>
+      ))}
+      <button type="button" aria-label="Effacer" className={style} onClick={onEffacer}>
+        <Delete aria-hidden className="size-6" />
+      </button>
+    </div>
   );
 }
 

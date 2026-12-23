@@ -1,8 +1,10 @@
+from uuid import UUID
+
 from django.db import transaction
 
 from noyau.registre import Module, registre
 
-from .models import ModuleActif
+from .models import Boutique, ModuleActif
 
 
 def modules_actifs() -> list[Module]:
@@ -20,3 +22,8 @@ def activer_module(code: str) -> None:
     for dependance in module.dependances:
         activer_module(dependance)
     ModuleActif.objects.get_or_create(code=code)
+
+
+def boutique_existe(boutique_id: UUID) -> bool:
+    """Vrai si la boutique appartient à l'imprimerie en cours."""
+    return Boutique.objects.filter(id=boutique_id).exists()

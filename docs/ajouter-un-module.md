@@ -14,6 +14,10 @@ Le module Clients sert de modèle. Exemple avec un futur module Stock.
 4. Déclarer le module dans les règles d'import de `pyproject.toml`.
 5. L'allumer pour une imprimerie : `python manage.py activer_module stock --organisation <id>`. Le module relit alors l'historique des événements qui le concernent.
 
+### Garder peu de choses sur le téléphone
+
+Une fiche envoyée aux appareils avec une date `expire_le` y est oubliée après cette date. Ventes s'en sert pour ne garder qu'une semaine (`modules/ventes/services.py`).
+
 ### Écouter un événement
 
 ```python

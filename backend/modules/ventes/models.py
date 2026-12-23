@@ -1,0 +1,69 @@
+from django.db import models
+
+from noyau.modeles import ModeleIsole, ModeleTrace
+
+
+class ModePaiement(models.TextChoices):
+    ESPECES = "especes", "Espèces"
+    ORANGE_MONEY = "orange_money", "Orange Money"
+    MOOV_MONEY = "moov_money", "Moov Money"
+
+
+class Vente(ModeleTrace):
+    """Une vente au comptoir, payée tout de suite. Une fois enregistrée, elle ne change plus."""
+
+    boutique = models.ForeignKey(
+        "organisations.Boutique", on_delete=models.PROTECT, related_name="+"
+    )
+    mode_paiement = models.CharField(max_length=20, choices=ModePaiement.choices)
+    # Numéro de transaction Mobile Money, saisi à la main en V1.
+    reference_externe = models.CharField(max_length=60, blank=True)
+    total = models.PositiveBigIntegerField("total en FCFA")
+    # `cree_le` est l'heure de la vente sur l'appareil, `recue_le` celle de son arrivée ici.
+    recue_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["organisation", "cree_le"]),
+            models.Index(fields=["organisation", "recue_le"]),
+        ]
+
+    def __str__(self):
+        return f"{self.total} FCFA"
+
+
+class Ligne(ModeleIsole):
+    """Le nom et le prix sont recopiés : changer un tarif ne change pas les ventes passées."""
+
+    vente = models.ForeignKey(Vente, on_delete=models.PROTECT, related_name="lignes")
+    rang = models.PositiveSmallIntegerField()
+    prestation = models.ForeignKey(
+        "catalogue.Prestation", on_delete=models.PROTECT, related_name="+"
+    )
+    designation = models.CharField(max_length=120)
+    quantite = models.PositiveIntegerField()
+    # Le prix payé par le client, tel que l'appareil l'affichait.
+    prix_unitaire = models.PositiveIntegerField()
+    # Le tarif du serveur à la réception. Différent, il signale un prix changé entre-temps
+    # ou une saisie à vérifier.
+    prix_catalogue = models.PositiveIntegerField()
+    # En pourcentage. Toujours zéro tant que la règle de TVA n'est pas décidée.
+    taux_tva = models.PositiveSmallIntegerField(default=0)
+    montant = models.PositiveBigIntegerField()
+
+    class Meta:
+        ordering = ["rang"]
+
+    def __str__(self):
+        return f"{self.quantite} × {self.designation}"
+
+
+class Annulation(ModeleTrace):
+    """La contre-opération d'une vente : la vente reste, avec qui l'a annulée et pourquoi."""
+
+    vente = models.OneToOneField(Vente, on_delete=models.PROTECT, related_name="annulation")
+    motif = models.CharField(max_length=300)
+    recue_le = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.motif

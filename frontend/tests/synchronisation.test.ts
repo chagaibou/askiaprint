@@ -95,3 +95,15 @@ it("relit tout quand un nouveau module apporte ses fiches", async () => {
   expect(serveur.demandes).toEqual([null, "2026-12-23T10:00:00Z", null]);
   expect(await base.fiches.where("jeu").equals("articles").count()).toBe(1);
 });
+
+it("oublie les fiches expirées et garde les autres", async () => {
+  serveur.jeux = {
+    clients: [{ id: "c" }],
+    ventes: [
+      { id: "ancienne", expire_le: "2026-12-20T10:00:00+00:00" },
+      { id: "recente", expire_le: "2026-12-29T10:00:00+00:00" },
+    ],
+  };
+  await synchroniser(base, identite);
+  expect((await base.fiches.toArray()).map((fiche) => fiche.id).sort()).toEqual(["c", "recente"]);
+});

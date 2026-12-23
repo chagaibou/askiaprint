@@ -24,6 +24,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Appareil'
           description: ''
+  /api/v1/catalogue/:
+    get:
+      operationId: catalogue_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - catalogue
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prestation'
+          description: ''
   /api/v1/clients/:
     get:
       operationId: clients_list
@@ -152,8 +169,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/References'
           description: ''
+  /api/v1/ventes/:
+    get:
+      operationId: ventes_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: query
+        name: jour
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - ventes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Vente'
+          description: ''
 components:
   schemas:
+    Annulation:
+      type: object
+      properties:
+        motif:
+          type: string
+          maxLength: 300
+        par:
+          type: string
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cree_le
+      - motif
+      - par
     Appareil:
       type: object
       properties:
@@ -271,6 +328,10 @@ components:
       oneOf:
       - $ref: '#/components/schemas/ClientCreerRequest'
       - $ref: '#/components/schemas/ClientModifierRequest'
+      - $ref: '#/components/schemas/PrestationCreerRequest'
+      - $ref: '#/components/schemas/PrestationModifierRequest'
+      - $ref: '#/components/schemas/VenteCreerRequest'
+      - $ref: '#/components/schemas/VenteAnnulerRequest'
     EntreeAudit:
       type: object
       properties:
@@ -311,6 +372,61 @@ components:
       - objet_id
       - objet_type
       - survenu_le
+    Ligne:
+      type: object
+      properties:
+        prestation_id:
+          type: string
+          format: uuid
+        designation:
+          type: string
+          maxLength: 120
+        quantite:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        prix_unitaire:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        prix_catalogue:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        taux_tva:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        montant:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+      required:
+      - designation
+      - montant
+      - prestation_id
+      - prix_catalogue
+      - prix_unitaire
+      - quantite
+    LigneCreerRequest:
+      type: object
+      properties:
+        prestation_id:
+          type: string
+          format: uuid
+        quantite:
+          type: integer
+          maximum: 999999
+          minimum: 1
+        prix_unitaire:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+      required:
+      - prestation_id
+      - prix_unitaire
+      - quantite
     LotRequest:
       type: object
       properties:
@@ -328,6 +444,16 @@ components:
       - appareil_id
       - operations
       - utilisateur_id
+    ModePaiementEnum:
+      enum:
+      - especes
+      - orange_money
+      - moov_money
+      type: string
+      description: |-
+        * `especes` - Espèces
+        * `orange_money` - Orange Money
+        * `moov_money` - Moov Money
     Moi:
       type: object
       properties:
@@ -398,6 +524,85 @@ components:
       required:
       - entrees
       - suivante
+    Prestation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 120
+        prix_unitaire:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Prix en FCFA
+        favori:
+          type: boolean
+        actif:
+          type: boolean
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - nom
+      - prix_unitaire
+      - version
+    PrestationCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        prix_unitaire:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        favori:
+          type: boolean
+        actif:
+          type: boolean
+      required:
+      - actif
+      - favori
+      - id
+      - nom
+      - prix_unitaire
+    PrestationModifierRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        prix_unitaire:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        favori:
+          type: boolean
+        actif:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - actif
+      - favori
+      - id
+      - nom
+      - prix_unitaire
+      - version
     ReferenceNommee:
       type: object
       properties:
@@ -466,6 +671,90 @@ components:
       description: |-
         * `appliquee` - Appliquée
         * `refusee` - Refusée
+    Vente:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        boutique_id:
+          type: string
+          format: uuid
+        mode_paiement:
+          $ref: '#/components/schemas/ModePaiementEnum'
+        reference_externe:
+          type: string
+          maxLength: 60
+        total:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          title: Total en FCFA
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+        vendeur:
+          type: string
+        appareil:
+          type: string
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ligne'
+        annulation:
+          allOf:
+          - $ref: '#/components/schemas/Annulation'
+          nullable: true
+      required:
+      - annulation
+      - appareil
+      - boutique_id
+      - cree_le
+      - id
+      - lignes
+      - mode_paiement
+      - total
+      - vendeur
+    VenteAnnulerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        motif:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - id
+      - motif
+    VenteCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        mode_paiement:
+          $ref: '#/components/schemas/ModePaiementEnum'
+        reference_externe:
+          type: string
+          maxLength: 60
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneCreerRequest'
+      required:
+      - boutique_id
+      - id
+      - lignes
+      - mode_paiement
+      - reference_externe
   securitySchemes:
     cookieAuth:
       type: apiKey

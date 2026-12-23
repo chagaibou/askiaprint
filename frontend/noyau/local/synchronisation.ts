@@ -85,6 +85,7 @@ async function recevoir(base: BaseLocale): Promise<void> {
         fiches.map((donnees) => ({ jeu, id: String(donnees.id), donnees: donnees as { id: string } })),
       );
     }
+    await base.fiches.where("donnees.expire_le").below(references.curseur).delete();
     await base.operations.bulkDelete(confirmees);
     await base.meta.bulkPut([
       { cle: "curseur", valeur: references.curseur },

@@ -29,6 +29,31 @@ export function Champ({ libelle, ...props }: ComponentProps<"input"> & { libelle
   );
 }
 
+const MONTANT_MAX = 1_000_000_000;
+
+/** Un montant en FCFA, avec ses espaces dès la frappe : « 45 000 » se relit mieux que « 45000 ». */
+export function ChampMontant({
+  valeur,
+  onValeur,
+  ...props
+}: Omit<ComponentProps<typeof Champ>, "value" | "onChange" | "type"> & {
+  valeur: number | null;
+  onValeur: (valeur: number | null) => void;
+}) {
+  return (
+    <Champ
+      inputMode="numeric"
+      autoComplete="off"
+      value={valeur?.toLocaleString("fr-FR") ?? ""}
+      onChange={(event) => {
+        const chiffres = event.target.value.replace(/\D/g, "");
+        if (Number(chiffres) <= MONTANT_MAX) onValeur(chiffres === "" ? null : Number(chiffres));
+      }}
+      {...props}
+    />
+  );
+}
+
 /** Une case à cocher dont toute la ligne se touche. */
 export function Case({ libelle, ...props }: Omit<ComponentProps<"input">, "type"> & { libelle: string }) {
   return (

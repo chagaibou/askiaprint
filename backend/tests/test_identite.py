@@ -21,7 +21,7 @@ def test_connexion_renvoie_le_profil_et_laisse_une_trace(askia):
     client, reponse = connexion(" AskiaTech@test ")
     assert reponse.status_code == 200
     assert reponse.data["organisation"]["nom"] == "askiatech"
-    assert reponse.data["modules"] == ["clients", "catalogue", "ventes"]
+    assert reponse.data["modules"] == ["clients", "catalogue", "ventes", "caisse"]
     assert "audit.voir" in reponse.data["permissions"]
     assert [b["nom"] for b in reponse.data["boutiques"]] == ["Boutique principale"]
     assert client.get("/api/v1/moi").data == reponse.data

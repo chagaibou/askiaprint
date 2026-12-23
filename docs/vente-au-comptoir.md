@@ -28,9 +28,9 @@ Ces règles sont dans les fichiers `manifeste.py` des deux modules : une ligne �
 - **Un prix différent se voit.** Si le tarif a changé pendant qu'un téléphone était hors ligne, la vente est acceptée au prix payé, et l'écran montre les deux prix.
 - **Une semaine de ventes reste sur l'appareil.** Au-delà, l'écran les demande au serveur. On ne peut annuler depuis l'écran qu'une vente de la semaine.
 
-## Ce que la caisse et le stock recevront
+## Ce que la caisse et le stock reçoivent
 
-Ventes annonce `vente.validee` et `vente.annulee`, avec la vente complète : lignes, montants, mode de paiement, boutique, vendeur. Une imprimerie qui allume la caisse plus tard reprendra les ventes déjà faites.
+Ventes annonce `vente.validee` et `vente.annulee`, avec la vente complète : lignes, montants, mode de paiement, boutique, vendeur. Une imprimerie qui allume la caisse plus tard reprend les ventes déjà faites (voir [La caisse](caisse.md)).
 
 Une vente au comptoir est payée tout de suite, donc son paiement voyage dans `vente.validee`. Le futur `paiement.recu` servira aux acomptes et aux soldes des commandes. Il ne doit pas être émis aussi pour une vente au comptoir, sinon la caisse compterait l'argent deux fois.
 

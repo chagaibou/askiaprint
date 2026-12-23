@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/caisse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Les caisses trop anciennes pour être restées sur l'appareil, par pages. */
+        get: operations["caisse_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogue/": {
         parameters: {
             query?: never;
@@ -198,6 +215,37 @@ export interface components {
             id: string;
             nom: string;
         };
+        Caisse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            fond: number;
+            ouverture: components["schemas"]["Signature"];
+            cloture: components["schemas"]["Signature"] | null;
+            lignes: components["schemas"]["LigneCaisse"][];
+            explications: components["schemas"]["Explication"][];
+            arrives_apres_cloture: components["schemas"]["Cumul"];
+            caisse_fermee: components["schemas"]["Cumul"];
+        };
+        CaisseCloturerRequest: {
+            /** Format: uuid */
+            id: string;
+            comptes: components["schemas"]["CompteRequest"][];
+            explication: string;
+        };
+        CaisseExpliquerRequest: {
+            /** Format: uuid */
+            id: string;
+            motif: string;
+        };
+        CaisseOuvrirRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            fond: number;
+        };
         Client: {
             /** Format: uuid */
             readonly id: string;
@@ -222,11 +270,19 @@ export interface components {
             note: string;
             version: number;
         };
+        CompteRequest: {
+            moyen: components["schemas"]["ModePaiementEnum"];
+            montant: number;
+        };
         ConnexionRequest: {
             identifiant: string;
             mot_de_passe: string;
         };
-        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"];
+        Cumul: {
+            nombre: number;
+            montant: number;
+        };
+        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"];
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -243,6 +299,12 @@ export interface components {
             /** Format: date-time */
             readonly enregistre_le: string;
         };
+        Explication: {
+            par: string;
+            /** Format: date-time */
+            le: string;
+            motif: string;
+        };
         Ligne: {
             /** Format: uuid */
             prestation_id: string;
@@ -253,6 +315,13 @@ export interface components {
             taux_tva?: number;
             /** Format: int64 */
             montant: number;
+        };
+        /** @description L'état d'un moyen de paiement. `compte` et `ecart` sont vides avant la clôture. */
+        LigneCaisse: {
+            moyen: components["schemas"]["ModePaiementEnum"];
+            attendu: number;
+            compte: number | null;
+            ecart: number | null;
         };
         LigneCreerRequest: {
             /** Format: uuid */
@@ -354,6 +423,11 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "proprietaire" | "gerant" | "operateur";
+        Signature: {
+            par: string;
+            /** Format: date-time */
+            le: string;
+        };
         /**
          * @description * `appliquee` - Appliquée
          *     * `refusee` - Refusée
@@ -421,6 +495,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appareil"];
+                };
+            };
+        };
+    };
+    caisse_list: {
+        parameters: {
+            query: {
+                avant: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caisse"][];
                 };
             };
         };

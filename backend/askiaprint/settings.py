@@ -17,6 +17,7 @@ MODULES_METIER = [
     "modules.clients",
     "modules.catalogue",
     "modules.ventes",
+    "modules.caisse",
 ]
 
 INSTALLED_APPS = [
@@ -84,6 +85,8 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    # Ventes et Caisse partagent les mêmes modes de paiement : un seul nom dans l'API.
+    "ENUM_NAME_OVERRIDES": {"ModePaiementEnum": "modules.ventes.models.ModePaiement"},
 }
 
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30

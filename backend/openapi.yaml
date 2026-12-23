@@ -24,6 +24,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/Appareil'
           description: ''
+  /api/v1/caisse/:
+    get:
+      operationId: caisse_list
+      description: Les caisses trop anciennes pour être restées sur l'appareil, par
+        pages.
+      parameters:
+      - in: query
+        name: avant
+        schema:
+          type: string
+          format: date-time
+        required: true
+      tags:
+      - caisse
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Caisse'
+          description: ''
   /api/v1/catalogue/:
     get:
       operationId: catalogue_list
@@ -240,6 +265,92 @@ components:
       required:
       - id
       - nom
+    Caisse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        fond:
+          type: integer
+        ouverture:
+          $ref: '#/components/schemas/Signature'
+        cloture:
+          allOf:
+          - $ref: '#/components/schemas/Signature'
+          nullable: true
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneCaisse'
+        explications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Explication'
+        arrives_apres_cloture:
+          $ref: '#/components/schemas/Cumul'
+        caisse_fermee:
+          $ref: '#/components/schemas/Cumul'
+      required:
+      - arrives_apres_cloture
+      - boutique_id
+      - caisse_fermee
+      - cloture
+      - explications
+      - fond
+      - id
+      - lignes
+      - ouverture
+    CaisseCloturerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        comptes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompteRequest'
+        explication:
+          type: string
+          maxLength: 300
+      required:
+      - comptes
+      - explication
+      - id
+    CaisseExpliquerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        motif:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - id
+      - motif
+    CaisseOuvrirRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        fond:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+      required:
+      - boutique_id
+      - fond
+      - id
     Client:
       type: object
       properties:
@@ -310,6 +421,18 @@ components:
       - note
       - telephone
       - version
+    CompteRequest:
+      type: object
+      properties:
+        moyen:
+          $ref: '#/components/schemas/ModePaiementEnum'
+        montant:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+      required:
+      - montant
+      - moyen
     ConnexionRequest:
       type: object
       properties:
@@ -324,6 +447,16 @@ components:
       required:
       - identifiant
       - mot_de_passe
+    Cumul:
+      type: object
+      properties:
+        nombre:
+          type: integer
+        montant:
+          type: integer
+      required:
+      - montant
+      - nombre
     DonneesOperationRequest:
       oneOf:
       - $ref: '#/components/schemas/ClientCreerRequest'
@@ -332,6 +465,9 @@ components:
       - $ref: '#/components/schemas/PrestationModifierRequest'
       - $ref: '#/components/schemas/VenteCreerRequest'
       - $ref: '#/components/schemas/VenteAnnulerRequest'
+      - $ref: '#/components/schemas/CaisseOuvrirRequest'
+      - $ref: '#/components/schemas/CaisseCloturerRequest'
+      - $ref: '#/components/schemas/CaisseExpliquerRequest'
     EntreeAudit:
       type: object
       properties:
@@ -372,6 +508,20 @@ components:
       - objet_id
       - objet_type
       - survenu_le
+    Explication:
+      type: object
+      properties:
+        par:
+          type: string
+        le:
+          type: string
+          format: date-time
+        motif:
+          type: string
+      required:
+      - le
+      - motif
+      - par
     Ligne:
       type: object
       properties:
@@ -409,6 +559,26 @@ components:
       - prix_catalogue
       - prix_unitaire
       - quantite
+    LigneCaisse:
+      type: object
+      description: L'état d'un moyen de paiement. `compte` et `ecart` sont vides avant
+        la clôture.
+      properties:
+        moyen:
+          $ref: '#/components/schemas/ModePaiementEnum'
+        attendu:
+          type: integer
+        compte:
+          type: integer
+          nullable: true
+        ecart:
+          type: integer
+          nullable: true
+      required:
+      - attendu
+      - compte
+      - ecart
+      - moyen
     LigneCreerRequest:
       type: object
       properties:
@@ -663,6 +833,17 @@ components:
         * `proprietaire` - Propriétaire
         * `gerant` - Gérant
         * `operateur` - Opérateur
+    Signature:
+      type: object
+      properties:
+        par:
+          type: string
+        le:
+          type: string
+          format: date-time
+      required:
+      - le
+      - par
     StatutEnum:
       enum:
       - appliquee

@@ -16,6 +16,7 @@ class LigneSerializer(serializers.ModelSerializer):
             "quantite",
             "prix_unitaire",
             "prix_catalogue",
+            "prix_minimum",
             "taux_tva",
             "montant",
         ]

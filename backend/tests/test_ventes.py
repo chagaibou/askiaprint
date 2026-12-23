@@ -271,3 +271,36 @@ def test_une_annulation_revient_sur_les_autres_appareils(askia):
 
 def test_le_jour_est_obligatoire(askia):
     assert askia.api().get("/api/v1/ventes/").status_code == 400
+
+
+def test_le_minimum_est_garde_dans_la_vente_et_ne_la_refuse_pas(askia):
+    copie = nouvelle_prestation(prix=25, prix_minimum=20)
+    vente = nouvelle_vente(askia, ligne(copie, 10, prix=15))
+    gerant = askia.employe(Role.GERANT)
+    askia.envoyer(copie)
+    assert resultats(askia.envoyer(vente, utilisateur=gerant)) == [APPLIQUEE]
+    lue = ventes_du_jour(askia)[0]["lignes"][0]
+    assert (lue["prix_unitaire"], lue["prix_catalogue"], lue["prix_minimum"]) == (15, 25, 20)
+
+
+def test_seul_le_proprietaire_vend_sous_le_minimum(askia):
+    def permissions(utilisateur):
+        return askia.api(utilisateur).get("/api/v1/moi").data["permissions"]
+
+    assert "ventes.sous_minimum" in permissions(askia.proprietaire)
+    assert "ventes.sous_minimum" not in permissions(askia.employe(Role.GERANT))
+
+
+def test_le_minimum_est_facultatif_et_sous_le_prix_de_depart(askia):
+    copie = nouvelle_prestation(prix=25, prix_minimum=30)
+    assert "dépasse" in resultats(askia.envoyer(copie))[0][1]
+
+    copie = nouvelle_prestation(prix=25, prix_minimum=20)
+    ancienne_saisie = modification(copie, nom="Copie")
+    del ancienne_saisie["donnees"]["prix_minimum"]
+    askia.envoyer(copie, ancienne_saisie)
+    with askia.contexte():
+        assert Prestation.objects.get().prix_minimum == 20
+    askia.envoyer(modification(copie, version=2, prix_minimum=None))
+    with askia.contexte():
+        assert Prestation.objects.get().prix_minimum is None

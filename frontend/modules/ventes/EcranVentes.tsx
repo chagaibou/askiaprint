@@ -5,7 +5,7 @@ import { api, HorsLigne } from "@/noyau/api/client";
 import { formaterHeure, formaterMontant, jourDe } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Champ, Statut, Titre, Vide } from "@/noyau/ui";
-import { estSurLAppareil, libelleMode, resumer, type Vente, type VenteAffichee } from "./donnees";
+import { aPrixChange, estSousMinimum, estSurLAppareil, formaterEcart, libelleMode, resumer, type Vente, type VenteAffichee } from "./donnees";
 import { useVentesDuJour } from "./useVentes";
 
 export function EcranVentes() {
@@ -75,7 +75,7 @@ function VentesAnciennes({ jour }: { jour: string }) {
 
 function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (vente: VenteAffichee) => void }) {
   if (ventes.length === 0) return <Vide>Aucune vente ce jour-là.</Vide>;
-  const { total, nombre, annulees, parMode } = resumer(ventes);
+  const { total, nombre, annulees, parMode, prixChanges, ecartTarifs } = resumer(ventes);
   return (
     <div className="space-y-4">
       <Carte>
@@ -92,6 +92,14 @@ function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (
             </div>
           ))}
         </dl>
+        {prixChanges > 0 && (
+          <p className="mt-3 border-t border-trait pt-3 text-sm">
+            {prixChanges} vente{prixChanges > 1 && "s"} à un autre prix que le tarif :{" "}
+            <span className="font-medium whitespace-nowrap">
+              {formaterEcart(ecartTarifs)}
+            </span>
+          </p>
+        )}
       </Carte>
       <Carte bordABord>
         <ul className="divide-y divide-trait">
@@ -115,6 +123,16 @@ function LigneVente({ vente, onAnnuler }: { vente: VenteAffichee; onAnnuler?: (v
             {lignes.map((ligne, rang) => (
               <li key={rang}>
                 {ligne.quantite.toLocaleString("fr-FR")} × {ligne.designation}
+                {aPrixChange(ligne) && (
+                  <span className="block text-sm">
+                    à {formaterMontant(ligne.prix_unitaire)} au lieu de {formaterMontant(ligne.prix_catalogue)}
+                  </span>
+                )}
+                {estSousMinimum(ligne) && (
+                  <span className="block">
+                    <Statut ton="alerte">Sous le minimum de {formaterMontant(ligne.prix_minimum ?? 0)}</Statut>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -129,14 +147,6 @@ function LigneVente({ vente, onAnnuler }: { vente: VenteAffichee; onAnnuler?: (v
           {vente.enAttente && <Statut ton="attente">En attente</Statut>}
         </div>
       </div>
-      {lignes
-        .filter((ligne) => ligne.prix_unitaire !== ligne.prix_catalogue)
-        .map((ligne, rang) => (
-          <p key={rang} className="mt-1 text-sm">
-            {ligne.designation} : vendue à {formaterMontant(ligne.prix_unitaire)}, tarif du serveur{" "}
-            {formaterMontant(ligne.prix_catalogue)}
-          </p>
-        ))}
       {annulation ? (
         <p className="mt-1 text-sm">
           Annulée par {annulation.par} : {annulation.motif}

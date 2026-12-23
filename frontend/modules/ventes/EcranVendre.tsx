@@ -11,14 +11,19 @@ import type { Schemas } from "@/noyau/api/client";
 import { formaterMontant } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Champ, PaveNumerique, Titre, Vide } from "@/noyau/ui";
-import { calculerTotal, libelleMode, type ModePaiement, MODES, QUANTITE_MAX, saisirChiffres } from "./donnees";
+import { calculerTotal, estSousMinimum, libelleMode, type ModePaiement, MODES, MAXIMUMS, saisirChiffres } from "./donnees";
 
 interface LigneTicket {
   prestation_id: string;
   nom: string;
+  /** Le prix demandé au client : le tarif au départ, modifiable à la vente. */
   prix_unitaire: number;
+  tarif: number;
+  prix_minimum?: number | null;
   quantite: number;
 }
+
+type ChampLigne = keyof typeof MAXIMUMS;
 
 interface Depart {
   lignes: LigneTicket[];
@@ -44,7 +49,7 @@ export function EcranVendre() {
   if (!refusee) return <Comptoir key="nouvelle" prestations={prestations} depart={VIDE} />;
 
   const saisie = refusee.donnees as unknown as Schemas["VenteCreerRequest"];
-  const connues = new Map(prestations.map((prestation) => [prestation.id, prestation.nom]));
+  const connues = new Map(prestations.map((prestation) => [prestation.id, prestation]));
   return (
     <Comptoir
       key={refusee.id}
@@ -52,8 +57,8 @@ export function EcranVendre() {
       depart={{
         // Le prix reste celui que le client a payé.
         lignes: saisie.lignes.flatMap((ligne) => {
-          const nom = connues.get(ligne.prestation_id);
-          return nom ? [{ ...ligne, nom }] : [];
+          const prestation = connues.get(ligne.prestation_id);
+          return prestation ? [{ ...ligne, nom: prestation.nom, tarif: prestation.prix_unitaire, prix_minimum: prestation.prix_minimum }] : [];
         }),
         mode: saisie.mode_paiement,
         reference: saisie.reference_externe,
@@ -78,7 +83,8 @@ function Comptoir({
   const { moi, peut, ecrire } = useSession();
   const [lignes, setLignes] = useState(depart.lignes);
   const [choisie, setChoisie] = useState<string | null>(depart.lignes[0]?.prestation_id ?? null);
-  // La quantité proposée (1) est remplacée par la première touche, pas complétée.
+  const [champ, setChamp] = useState<ChampLigne>("quantite");
+  // La valeur proposée (1, ou le tarif) est remplacée par la première touche, pas complétée.
   const [aRemplacer, setARemplacer] = useState(true);
   const [mode, setMode] = useState(depart.mode);
   const [reference, setReference] = useState(depart.reference);
@@ -92,29 +98,29 @@ function Comptoir({
   const enVente = prestations.filter((prestation) => prestation.actif);
   const trouvees = chercherPrestations(enVente, recherche);
   const total = calculerTotal(lignes);
-  const complet = lignes.length > 0 && lignes.every((ligne) => ligne.quantite > 0);
+  const interdit = !peut("ventes.sous_minimum") && lignes.some(estSousMinimum);
+  const complet = lignes.length > 0 && lignes.every((ligne) => ligne.quantite > 0 && ligne.prix_unitaire > 0);
 
-  function choisir(id: string) {
+  function choisir(id: string, choix: ChampLigne = "quantite") {
     setChoisie(id);
+    setChamp(choix);
     setARemplacer(true);
   }
 
-  function toucher({ id, nom, prix_unitaire }: PrestationAffichee) {
+  function toucher({ id, nom, prix_unitaire, prix_minimum }: PrestationAffichee) {
     setMessage("");
     if (!lignes.some((ligne) => ligne.prestation_id === id)) {
       if (lignes.length >= LIGNES_MAX) return setErreur(`Un ticket contient ${LIGNES_MAX} prestations au maximum.`);
-      setLignes([...lignes, { prestation_id: id, nom, prix_unitaire, quantite: 1 }]);
+      setLignes([...lignes, { prestation_id: id, nom, prix_unitaire, tarif: prix_unitaire, prix_minimum, quantite: 1 }]);
     }
     choisir(id);
     setRecherche("");
     setSurTicket(true);
   }
 
-  function changerQuantite(calculer: (quantite: number) => number) {
+  function changerValeur(calculer: (valeur: number) => number) {
     setLignes(
-      lignes.map((ligne) =>
-        ligne.prestation_id === choisie ? { ...ligne, quantite: calculer(ligne.quantite) } : ligne,
-      ),
+      lignes.map((ligne) => (ligne.prestation_id === choisie ? { ...ligne, [champ]: calculer(ligne[champ]) } : ligne)),
     );
     setARemplacer(false);
   }
@@ -235,18 +241,18 @@ function Comptoir({
                     <Ligne
                       key={ligne.prestation_id}
                       ligne={ligne}
-                      active={ligne.prestation_id === choisie}
-                      onChoisir={() => choisir(ligne.prestation_id)}
-                      onQuantite={(quantite) => changerQuantite(() => quantite)}
+                      champ={ligne.prestation_id === choisie ? champ : null}
+                      onChoisir={(choix) => choisir(ligne.prestation_id, choix)}
+                      onValeur={(valeur) => changerValeur(() => valeur)}
                       onRetirer={() => retirer(ligne.prestation_id)}
                     />
                   ))}
                 </ul>
                 <PaveNumerique
                   onChiffres={(chiffres) =>
-                    changerQuantite((quantite) => saisirChiffres(quantite, chiffres, aRemplacer))
+                    changerValeur((valeur) => saisirChiffres(valeur, chiffres, aRemplacer, MAXIMUMS[champ]))
                   }
-                  onEffacer={() => changerQuantite((quantite) => (aRemplacer ? 0 : Math.floor(quantite / 10)))}
+                  onEffacer={() => changerValeur((valeur) => (aRemplacer ? 0 : Math.floor(valeur / 10)))}
                 />
                 <div role="group" aria-label="Mode de paiement" className="grid grid-cols-3 gap-2">
                   {MODES.map(({ code, libelle }) => (
@@ -273,7 +279,7 @@ function Comptoir({
               {/* Toujours visible au-dessus du menu, même sur un petit téléphone. */}
               <Bouton
                 className="sticky bottom-16 min-h-14 w-full text-lg sm:bottom-4"
-                disabled={!complet || enCours}
+                disabled={!complet || interdit || enCours}
                 onClick={() => void encaisser()}
               >
                 Encaisser {formaterMontant(total)}
@@ -288,57 +294,114 @@ function Comptoir({
 
 function Ligne({
   ligne,
-  active,
+  champ,
   onChoisir,
-  onQuantite,
+  onValeur,
   onRetirer,
 }: {
   ligne: LigneTicket;
-  active: boolean;
-  onChoisir: () => void;
-  onQuantite: (quantite: number) => void;
+  /** Le champ que remplit le pavé numérique, si c'est cette ligne. */
+  champ: ChampLigne | null;
+  onChoisir: (champ: ChampLigne) => void;
+  onValeur: (valeur: number) => void;
   onRetirer: () => void;
+}) {
+  return (
+    <li className={`rounded-lg border p-2 ${champ ? "border-primaire bg-fond" : "border-trait"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onChoisir("quantite")}
+          className="min-h-12 min-w-0 flex-1 cursor-pointer text-left"
+        >
+          <span className="line-clamp-2 font-medium">{ligne.nom}</span>
+        </button>
+        <span className="font-semibold whitespace-nowrap">{formaterMontant(ligne.quantite * ligne.prix_unitaire)}</span>
+        <button
+          type="button"
+          aria-label={`Retirer ${ligne.nom}`}
+          onClick={onRetirer}
+          className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texte-secondaire hover:bg-fond"
+        >
+          <Trash2 aria-hidden className="size-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Nombre
+          libelle="Quantité"
+          nom={ligne.nom}
+          valeur={ligne.quantite}
+          maximum={MAXIMUMS.quantite}
+          actif={champ === "quantite"}
+          onChoisir={() => onChoisir("quantite")}
+          onValeur={onValeur}
+        />
+        <Nombre
+          libelle="Prix"
+          nom={ligne.nom}
+          valeur={ligne.prix_unitaire}
+          maximum={MAXIMUMS.prix_unitaire}
+          actif={champ === "prix_unitaire"}
+          onChoisir={() => onChoisir("prix_unitaire")}
+          onValeur={onValeur}
+        />
+      </div>
+      {estSousMinimum(ligne) && (
+        <p role="alert" className="mt-1 text-right text-sm text-alerte">
+          Prix minimum : {formaterMontant(ligne.prix_minimum ?? 0)}. Seul le propriétaire peut vendre moins cher.
+        </p>
+      )}
+      {ligne.prix_unitaire !== ligne.tarif && (
+        <p className="mt-1 text-right text-sm text-texte-secondaire">Tarif : {formaterMontant(ligne.tarif)}</p>
+      )}
+    </li>
+  );
+}
+
+function Nombre({
+  libelle,
+  nom,
+  valeur,
+  maximum,
+  actif,
+  onChoisir,
+  onValeur,
+}: {
+  libelle: string;
+  nom: string;
+  valeur: number;
+  maximum: number;
+  actif: boolean;
+  onChoisir: () => void;
+  onValeur: (valeur: number) => void;
 }) {
   const champ = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    // Sur un PC, on peut taper la quantité directement au clavier.
-    if (active) champ.current?.select();
-  }, [active]);
+    // Sur un PC, on peut taper directement au clavier.
+    if (actif) champ.current?.select();
+  }, [actif]);
 
   return (
-    <li
-      className={`flex items-center gap-2 rounded-lg border p-2 ${active ? "border-primaire bg-fond" : "border-trait"}`}
+    <label
+      className={`flex items-center gap-2 rounded-lg border bg-carte pl-2 ${actif ? "border-primaire" : "border-trait"}`}
     >
-      <button type="button" onClick={onChoisir} className="min-h-12 min-w-0 flex-1 cursor-pointer text-left">
-        <span className="line-clamp-2 font-medium">{ligne.nom}</span>
-        <span className="block text-sm text-texte-secondaire">
-          {formaterMontant(ligne.quantite * ligne.prix_unitaire)}
-        </span>
-      </button>
+      <span className="text-sm text-texte-secondaire">{libelle}</span>
       <input
         ref={champ}
-        aria-label={`Quantité de ${ligne.nom}`}
+        aria-label={`${libelle} de ${nom}`}
         // Pas de clavier du téléphone : le pavé numérique suffit.
         inputMode="none"
-        value={ligne.quantite || ""}
+        value={valeur || ""}
         onFocus={(event) => {
-          if (!active) onChoisir();
+          if (!actif) onChoisir();
           event.target.select();
         }}
         onChange={(event) => {
-          const quantite = Number(event.target.value.replace(/\D/g, ""));
-          if (quantite <= QUANTITE_MAX) onQuantite(quantite);
+          const suivante = Number(event.target.value.replace(/\D/g, ""));
+          if (suivante <= maximum) onValeur(suivante);
         }}
-        className="h-12 w-24 rounded-lg border border-trait bg-carte px-2 text-right text-2xl font-semibold"
+        className="h-12 w-full min-w-0 rounded-lg px-2 text-right text-xl font-semibold"
       />
-      <button
-        type="button"
-        aria-label={`Retirer ${ligne.nom}`}
-        onClick={onRetirer}
-        className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texte-secondaire hover:bg-fond"
-      >
-        <Trash2 aria-hidden className="size-5" />
-      </button>
-    </li>
+    </label>
   );
 }

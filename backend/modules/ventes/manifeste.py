@@ -20,6 +20,8 @@ MODULE = Module(
     permissions=(
         Permission("ventes.voir", "Voir les ventes", COMPTOIR),
         Permission("ventes.creer", "Encaisser une vente", COMPTOIR),
+        # Contrôlée par l'écran de vente ; le serveur, lui, signale (voir operations.creer).
+        Permission("ventes.sous_minimum", "Vendre sous le prix minimum", {Role.PROPRIETAIRE}),
         Permission("ventes.annuler", "Annuler une vente, avec un motif", COMPTOIR),
     ),
     evenements=(TypeEvenement("vente.validee"), TypeEvenement("vente.annulee")),

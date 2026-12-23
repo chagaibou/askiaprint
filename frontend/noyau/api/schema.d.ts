@@ -250,6 +250,7 @@ export interface components {
             quantite: number;
             prix_unitaire: number;
             prix_catalogue: number;
+            prix_minimum?: number | null;
             taux_tva?: number;
             /** Format: int64 */
             montant: number;
@@ -303,6 +304,8 @@ export interface components {
             nom: string;
             /** Prix en FCFA */
             prix_unitaire: number;
+            /** Prix minimum en FCFA */
+            prix_minimum?: number | null;
             favori?: boolean;
             actif?: boolean;
             readonly version: number;
@@ -312,6 +315,7 @@ export interface components {
             id: string;
             nom: string;
             prix_unitaire: number;
+            prix_minimum?: number | null;
             favori: boolean;
             actif: boolean;
         };
@@ -320,6 +324,7 @@ export interface components {
             id: string;
             nom: string;
             prix_unitaire: number;
+            prix_minimum?: number | null;
             favori: boolean;
             actif: boolean;
             version: number;

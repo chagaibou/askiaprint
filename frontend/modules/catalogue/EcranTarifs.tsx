@@ -133,15 +133,22 @@ function FormulairePrestation({
   onFermer: () => void;
 }) {
   const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState("");
 
   async function soumettre(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const champs = new FormData(event.currentTarget);
+    const prix_unitaire = Number(champs.get("prix_unitaire"));
+    const prix_minimum = Number(champs.get("prix_minimum")) || null;
+    if (prix_minimum && prix_minimum > prix_unitaire) {
+      return setErreur("Le prix minimum ne peut pas dépasser le prix de départ.");
+    }
     setEnCours(true);
     try {
       await onEnregistrer({
         nom: String(champs.get("nom")).trim(),
-        prix_unitaire: Number(champs.get("prix_unitaire")),
+        prix_unitaire,
+        prix_minimum,
         favori: champs.has("favori"),
         actif: champs.has("actif"),
       });
@@ -176,6 +183,25 @@ function FormulairePrestation({
             step={1}
             required
           />
+          <p className="-mt-2 text-sm text-texte-secondaire">
+            C’est le prix de départ. Le vendeur peut le changer pour une vente, et cela se voit dans « Ventes ».
+          </p>
+          <Champ
+            libelle="Prix minimum (facultatif)"
+            name="prix_minimum"
+            type="number"
+            inputMode="numeric"
+            defaultValue={depart?.prix_minimum ?? undefined}
+            min={1}
+            max={100_000_000}
+            step={1}
+          />
+          <p className="-mt-2 text-sm text-texte-secondaire">En dessous, seul le propriétaire peut vendre.</p>
+          {erreur && (
+            <p role="alert" className="text-sm text-alerte">
+              {erreur}
+            </p>
+          )}
           <Case libelle="Favori : en premier sur l’écran de vente" name="favori" defaultChecked={depart?.favori ?? true} />
           <Case libelle="En vente" name="actif" defaultChecked={depart?.actif ?? true} />
           <div className="flex gap-2">

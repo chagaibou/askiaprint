@@ -1,7 +1,7 @@
 import { ReceiptText, ShoppingCart } from "lucide-react";
 import { formaterMontant } from "@/noyau/format";
 import type { ManifesteModule } from "@/noyau/modules";
-import { calculerTotal, libelleMode, type Vente } from "./donnees";
+import { aPrixChange, calculerTotal, libelleMode, type Vente } from "./donnees";
 import { EcranVendre } from "./EcranVendre";
 import { EcranVentes } from "./EcranVentes";
 import { TuileVentes } from "./TuileVentes";
@@ -44,7 +44,14 @@ export const VENTES: ManifesteModule = {
       lignes: {
         libelle: "Détail",
         ecrire: (valeur) =>
-          (valeur as Vente["lignes"]).map(({ quantite, designation }) => `${quantite} × ${designation}`).join(", "),
+          (valeur as Vente["lignes"])
+            .map((ligne) => {
+              const prix = aPrixChange(ligne)
+                ? ` à ${formaterMontant(ligne.prix_unitaire)} (tarif ${formaterMontant(ligne.prix_catalogue)})`
+                : "";
+              return `${ligne.quantite} × ${ligne.designation}${prix}`;
+            })
+            .join(", "),
       },
       annulation: { libelle: "Motif", ecrire: (valeur) => (valeur as NonNullable<Vente["annulation"]>).motif },
       // Déjà dans la phrase du journal, ou sans intérêt pour la personne.

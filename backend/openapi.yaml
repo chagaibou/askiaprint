@@ -393,6 +393,11 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        prix_minimum:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
         taux_tva:
           type: integer
           maximum: 32767
@@ -539,6 +544,12 @@ components:
           maximum: 2147483647
           minimum: 0
           title: Prix en FCFA
+        prix_minimum:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Prix minimum en FCFA
         favori:
           type: boolean
         actif:
@@ -565,6 +576,11 @@ components:
           type: integer
           maximum: 100000000
           minimum: 1
+        prix_minimum:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+          nullable: true
         favori:
           type: boolean
         actif:
@@ -589,6 +605,11 @@ components:
           type: integer
           maximum: 100000000
           minimum: 1
+        prix_minimum:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+          nullable: true
         favori:
           type: boolean
         actif:

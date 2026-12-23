@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { projeterPrestations } from "@/modules/catalogue/donnees";
-import { estSurLAppareil, projeterVentes, resumer, saisirChiffres, type Vente } from "@/modules/ventes/donnees";
+import { estSousMinimum, estSurLAppareil, projeterVentes, resumer, saisirChiffres, type Vente } from "@/modules/ventes/donnees";
 import { formaterMontant, jourDe } from "@/noyau/format";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
-const noms = new Map([["p1", "Photocopie A4"]]);
+const prestations = new Map([["p1", { nom: "Photocopie A4", prix_unitaire: 25, prix_minimum: 20 }]]);
 const saisie = {
   id: "v1",
   boutique_id: "b",
@@ -17,7 +17,7 @@ function operation(type: string, donnees: Record<string, unknown>, statut: Opera
   return { id: crypto.randomUUID(), type, version: 1, donnees, cree_le: "2026-12-23T10:00:00Z", statut };
 }
 const projeter = (fiches: FicheLocale[], operations: OperationLocale[]) =>
-  projeterVentes(fiches, operations, "Awa", noms);
+  projeterVentes(fiches, operations, "Awa", prestations);
 const fiche = (vente: Vente): FicheLocale => ({ jeu: "ventes", id: vente.id, donnees: { ...vente } });
 
 describe("projeterVentes", () => {
@@ -64,10 +64,27 @@ it("sépare l'argent reçu par mode de paiement", () => {
   expect(resumer(ventes).parMode.map((mode) => mode.total)).toEqual([1000, 1000, 0]);
 });
 
+it("signale les ventes à un autre prix que le tarif, sans les annulées", () => {
+  const moinsCher = { ...saisie, lignes: [{ ...saisie.lignes[0], prix_unitaire: 15 }] };
+  const ventes = projeter(
+    [],
+    [
+      operation("vente.creer", saisie),
+      operation("vente.creer", { ...moinsCher, id: "v2" }),
+      operation("vente.creer", { ...moinsCher, id: "v3" }),
+      operation("vente.annuler", { id: "v3", motif: "Erreur" }),
+    ],
+  );
+  expect(ventes[0].lignes[0].prix_catalogue).toBe(25);
+  expect(resumer(ventes)).toMatchObject({ total: 1600, prixChanges: 1, ecartTarifs: -400 });
+  expect(ventes[0].lignes.map(estSousMinimum)).toEqual([ventes[0].total === 600]);
+  expect(estSousMinimum({ prix_unitaire: 1, prix_minimum: null })).toBe(false);
+});
+
 it("saisit une quantité au pavé numérique", () => {
-  expect(saisirChiffres(1, "4", true)).toBe(4);
-  expect(saisirChiffres(4, "00", false)).toBe(400);
-  expect(saisirChiffres(999_999, "1", false)).toBe(999_999);
+  expect(saisirChiffres(1, "4", true, 999_999)).toBe(4);
+  expect(saisirChiffres(4, "00", false, 999_999)).toBe(400);
+  expect(saisirChiffres(999_999, "1", false, 999_999)).toBe(999_999);
 });
 
 it("range les prestations : en vente, puis favoris, puis par nom", () => {

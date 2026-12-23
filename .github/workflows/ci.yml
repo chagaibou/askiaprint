@@ -58,6 +58,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       COMPOSE_FILE: compose.yaml:compose.ci.yaml
+      # Les tests se connectent plus de dix fois par minute, tous depuis la même adresse.
+      LIMITE_CONNEXION: 100/min
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

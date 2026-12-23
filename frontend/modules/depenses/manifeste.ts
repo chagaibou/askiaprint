@@ -38,6 +38,8 @@ export const DEPENSES: ManifesteModule = {
       boutique_id: null,
       cree_le: null,
       par: null,
+      source_type: null,
+      source_id: null,
     },
   },
 };

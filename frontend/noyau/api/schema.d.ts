@@ -155,6 +155,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["stock_articles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/compositions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["stock_compositions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/saisies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Les saisies trop anciennes pour être restées sur l'appareil, par pages. */
+        get: operations["stock_saisies_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/synchronisation/operations": {
         parameters: {
             query?: never;
@@ -215,6 +266,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AchatCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            /** Format: uuid */
+            article_id: string;
+            quantite: number;
+            montant: number;
+            fournisseur: string;
+            depense: components["schemas"]["DepenseLieeRequest"] | null;
+        };
         Annulation: {
             motif: string;
             par: string;
@@ -231,6 +294,34 @@ export interface components {
             /** Format: uuid */
             id: string;
             nom: string;
+        };
+        /** @description La fiche gardée sur l'appareil. Une boutique absente n'a encore rien de ce papier. */
+        ArticleAvecNiveaux: {
+            /** Format: uuid */
+            readonly id: string;
+            nom: string;
+            feuilles_par_rame?: number;
+            seuil?: number | null;
+            actif?: boolean;
+            readonly version: number;
+            niveaux: components["schemas"]["Niveau"][];
+        };
+        ArticleCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            feuilles_par_rame: number;
+            seuil: number | null;
+            actif: boolean;
+        };
+        ArticleModifierRequest: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            feuilles_par_rame: number;
+            seuil: number | null;
+            actif: boolean;
+            version: number;
         };
         Caisse: {
             /** Format: uuid */
@@ -300,6 +391,28 @@ export interface components {
             note: string;
             version: number;
         };
+        Composition: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly version: number;
+            lignes: components["schemas"]["LigneComposition"][];
+        };
+        CompositionDefinirRequest: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            lignes: components["schemas"]["LigneCompositionDefinirRequest"][];
+        };
+        ComptageCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            /** Format: uuid */
+            article_id: string;
+            quantite: number;
+            motif: string;
+        };
         CompteRequest: {
             moyen: components["schemas"]["ModePaiementEnum"];
             montant: number;
@@ -325,6 +438,9 @@ export interface components {
              */
             montant: number;
             description?: string;
+            source_type?: string;
+            /** Format: uuid */
+            source_id?: string | null;
             /** Format: date-time */
             readonly cree_le: string;
             par: string;
@@ -341,17 +457,26 @@ export interface components {
             id: string;
             motif: string;
         };
+        /** @description Une dépense portée par l'opération d'un autre module, qui donne montant et boutique. */
         DepenseCreerRequest: {
             /** Format: uuid */
             id: string;
-            /** Format: uuid */
-            boutique_id: string;
             categorie: components["schemas"]["CategorieEnum"];
             origine: components["schemas"]["OrigineEnum"];
+            description: string;
+            /** Format: uuid */
+            boutique_id: string;
             montant: number;
+        };
+        /** @description Une dépense portée par l'opération d'un autre module, qui donne montant et boutique. */
+        DepenseLieeRequest: {
+            /** Format: uuid */
+            id: string;
+            categorie: components["schemas"]["CategorieEnum"];
+            origine: components["schemas"]["OrigineEnum"];
             description: string;
         };
-        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"];
+        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"] | components["schemas"]["ArticleCreerRequest"] | components["schemas"]["ArticleModifierRequest"] | components["schemas"]["CompositionDefinirRequest"] | components["schemas"]["AchatCreerRequest"] | components["schemas"]["SortieCreerRequest"] | components["schemas"]["ComptageCreerRequest"] | components["schemas"]["SaisieAnnulerRequest"];
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -394,6 +519,19 @@ export interface components {
             compte: number | null;
             ecart: number | null;
         };
+        LigneComposition: {
+            /** Format: uuid */
+            article_id: string;
+            designation: string;
+            feuilles: number;
+            pour?: number;
+        };
+        LigneCompositionDefinirRequest: {
+            /** Format: uuid */
+            article_id: string;
+            feuilles: number;
+            pour: number;
+        };
         LigneCreerRequest: {
             /** Format: uuid */
             prestation_id: string;
@@ -423,6 +561,13 @@ export interface components {
             boutiques: components["schemas"]["ReferenceNommee"][];
             permissions: string[];
             modules: string[];
+        };
+        Niveau: {
+            /** Format: uuid */
+            boutique_id: string;
+            feuilles: number;
+            /** Format: date-time */
+            compte_le: string | null;
         };
         OperationRequest: {
             /** Format: uuid */
@@ -506,10 +651,72 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "proprietaire" | "gerant" | "operateur";
+        Saisie: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            /** Format: uuid */
+            article_id: string;
+            designation: string;
+            nature: components["schemas"]["SaisieNatureEnum"];
+            /** Quantité en feuilles */
+            quantite: number;
+            motif?: string;
+            /**
+             * Montant en FCFA
+             * Format: int64
+             */
+            montant?: number | null;
+            fournisseur?: string;
+            origine?: string;
+            attendu: number | null;
+            premier: boolean;
+            /** Format: date-time */
+            readonly cree_le: string;
+            par: string;
+            annulation: components["schemas"]["SaisieAnnulation"] | null;
+        };
+        SaisieAnnulation: {
+            motif: string;
+            par: string;
+            /** Format: date-time */
+            readonly cree_le: string;
+        };
+        SaisieAnnulerRequest: {
+            /** Format: uuid */
+            id: string;
+            motif: string;
+        };
+        /**
+         * @description * `achat` - Achat
+         *     * `perte` - Papier gâché
+         *     * `usage_interne` - Usage interne
+         *     * `comptage` - Comptage
+         * @enum {string}
+         */
+        SaisieNatureEnum: "achat" | "perte" | "usage_interne" | "comptage";
         Signature: {
             par: string;
             /** Format: date-time */
             le: string;
+        };
+        /**
+         * @description * `perte` - perte
+         *     * `usage_interne` - usage_interne
+         * @enum {string}
+         */
+        SortieCreerNatureEnum: "perte" | "usage_interne";
+        SortieCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            /** Format: uuid */
+            article_id: string;
+            nature: components["schemas"]["SortieCreerNatureEnum"];
+            quantite: number;
+            motif: string;
         };
         /**
          * @description * `appliquee` - Appliquée
@@ -739,6 +946,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Moi"];
+                };
+            };
+        };
+    };
+    stock_articles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleAvecNiveaux"][];
+                };
+            };
+        };
+    };
+    stock_compositions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Composition"][];
+                };
+            };
+        };
+    };
+    stock_saisies_list: {
+        parameters: {
+            query: {
+                article: string;
+                avant: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saisie"][];
                 };
             };
         };

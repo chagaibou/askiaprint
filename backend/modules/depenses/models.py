@@ -40,6 +40,9 @@ class Depense(ModeleTrace):
     origine = models.CharField(max_length=20, choices=Origine.choices)
     montant = models.PositiveBigIntegerField("montant en FCFA")
     description = models.CharField(max_length=200, blank=True)
+    # Ce qui a causé la dépense, si un autre module l'a notée : « achat » et son identifiant.
+    source_type = models.CharField(max_length=100, blank=True)
+    source_id = models.UUIDField(null=True)
     recue_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

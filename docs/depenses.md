@@ -23,6 +23,7 @@ La caisse ouvre avec 25 000 FCFA et reçoit 45 000 FCFA de ventes. On achète un
 ## Les règles
 
 - **L'argent remis au propriétaire n'est pas une dépense.** Il sort de la caisse, mais il est compté à part. Sinon le bénéfice paraîtrait plus faible qu'il n'est.
+- **Un achat de papier se note dans [Stock](stock.md).** Sa dépense arrive ici toute seule, et s'annule avec l'achat.
 - **« Hors caisse » ne touche pas à la caisse.** Pour un achat payé de la poche du propriétaire, ou un achat oublié dont la caisse est déjà clôturée. Dans ce second cas, l'écart de cette caisse s'explique dans « Caisse ».
 - **L'heure de la saisie décide de la caisse.** On note au moment où l'argent sort.
 - **On ne modifie pas, on annule.** L'argent revient dans la caisse au moment de l'annulation : la caisse d'hier ne change pas.

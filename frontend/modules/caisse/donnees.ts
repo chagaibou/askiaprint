@@ -1,4 +1,4 @@
-import { projeterDepenses } from "@/modules/depenses/donnees";
+import { lireOperation, projeterDepenses } from "@/modules/depenses/donnees";
 import { projeterVentes } from "@/modules/ventes/donnees";
 import type { Schemas } from "@/noyau/api/client";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
@@ -51,7 +51,8 @@ export function projeterCaisses(
   /** `sorti` : la part due à une dépense ou une remise, en positif. */
   const mouvements: { boutique: string; moyen: Moyen; montant: number; sorti: number; le: number }[] = [];
 
-  for (const { type, donnees, statut, cree_le } of operations) {
+  for (const operation of operations) {
+    const { type, donnees, statut, cree_le } = operation;
     if (statut === "refusee") continue;
     const enAttente = statut === "en_attente";
     const signature = { par: auteur, le: cree_le };
@@ -106,10 +107,10 @@ export function projeterCaisses(
         le: Date.parse(cree_le),
       });
     }
-    if (type === "depense.creer" || type === "depense.annuler") {
-      const depense = depenses.get(donnees.id as string);
-      if (!depense || depense.origine === "hors_caisse") continue;
-      const sorti = type === "depense.creer" ? depense.montant : -depense.montant;
+    const { creee, annulee } = lireOperation(operation, depenses.values());
+    const depense = depenses.get(creee?.id ?? annulee ?? "");
+    if (depense && depense.origine !== "hors_caisse") {
+      const sorti = creee ? depense.montant : -depense.montant;
       mouvements.push({
         boutique: depense.boutique_id,
         moyen: depense.origine,

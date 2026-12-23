@@ -172,6 +172,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/Moi'
           description: ''
+  /api/v1/stock/articles:
+    get:
+      operationId: stock_articles_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArticleAvecNiveaux'
+          description: ''
+  /api/v1/stock/compositions:
+    get:
+      operationId: stock_compositions_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Composition'
+          description: ''
+  /api/v1/stock/saisies:
+    get:
+      operationId: stock_saisies_list
+      description: Les saisies trop anciennes pour être restées sur l'appareil, par
+        pages.
+      parameters:
+      - in: query
+        name: article
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: avant
+        schema:
+          type: string
+          format: date-time
+        required: true
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Saisie'
+          description: ''
   /api/v1/synchronisation/operations:
     post:
       operationId: synchronisation_operations_create
@@ -244,6 +309,41 @@ paths:
           description: ''
 components:
   schemas:
+    AchatCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        article_id:
+          type: string
+          format: uuid
+        quantite:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+        montant:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        fournisseur:
+          type: string
+          maxLength: 120
+        depense:
+          allOf:
+          - $ref: '#/components/schemas/DepenseLieeRequest'
+          nullable: true
+      required:
+      - article_id
+      - boutique_id
+      - depense
+      - fournisseur
+      - id
+      - montant
+      - quantite
     Annulation:
       type: object
       properties:
@@ -289,6 +389,99 @@ components:
       required:
       - id
       - nom
+    ArticleAvecNiveaux:
+      type: object
+      description: La fiche gardée sur l'appareil. Une boutique absente n'a encore
+        rien de ce papier.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 120
+        feuilles_par_rame:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        seuil:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        actif:
+          type: boolean
+        version:
+          type: integer
+          readOnly: true
+        niveaux:
+          type: array
+          items:
+            $ref: '#/components/schemas/Niveau'
+      required:
+      - id
+      - niveaux
+      - nom
+      - version
+    ArticleCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        feuilles_par_rame:
+          type: integer
+          maximum: 100000
+          minimum: 1
+        seuil:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          nullable: true
+        actif:
+          type: boolean
+      required:
+      - actif
+      - feuilles_par_rame
+      - id
+      - nom
+      - seuil
+    ArticleModifierRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        feuilles_par_rame:
+          type: integer
+          maximum: 100000
+          minimum: 1
+        seuil:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          nullable: true
+        actif:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - actif
+      - feuilles_par_rame
+      - id
+      - nom
+      - seuil
+      - version
     Caisse:
       type: object
       properties:
@@ -467,6 +660,66 @@ components:
       - note
       - telephone
       - version
+    Composition:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneComposition'
+      required:
+      - id
+      - lignes
+      - version
+    CompositionDefinirRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 0
+        lignes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LigneCompositionDefinirRequest'
+      required:
+      - id
+      - lignes
+      - version
+    ComptageCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        article_id:
+          type: string
+          format: uuid
+        quantite:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+        motif:
+          type: string
+          maxLength: 300
+      required:
+      - article_id
+      - boutique_id
+      - id
+      - motif
+      - quantite
     CompteRequest:
       type: object
       properties:
@@ -526,6 +779,13 @@ components:
         description:
           type: string
           maxLength: 200
+        source_type:
+          type: string
+          maxLength: 100
+        source_id:
+          type: string
+          format: uuid
+          nullable: true
         cree_le:
           type: string
           format: date-time
@@ -576,30 +836,52 @@ components:
       - motif
     DepenseCreerRequest:
       type: object
+      description: Une dépense portée par l'opération d'un autre module, qui donne
+        montant et boutique.
       properties:
         id:
-          type: string
-          format: uuid
-        boutique_id:
           type: string
           format: uuid
         categorie:
           $ref: '#/components/schemas/CategorieEnum'
         origine:
           $ref: '#/components/schemas/OrigineEnum'
+        description:
+          type: string
+          maxLength: 200
+        boutique_id:
+          type: string
+          format: uuid
         montant:
           type: integer
           maximum: 1000000000
           minimum: 1
-        description:
-          type: string
-          maxLength: 200
       required:
       - boutique_id
       - categorie
       - description
       - id
       - montant
+      - origine
+    DepenseLieeRequest:
+      type: object
+      description: Une dépense portée par l'opération d'un autre module, qui donne
+        montant et boutique.
+      properties:
+        id:
+          type: string
+          format: uuid
+        categorie:
+          $ref: '#/components/schemas/CategorieEnum'
+        origine:
+          $ref: '#/components/schemas/OrigineEnum'
+        description:
+          type: string
+          maxLength: 200
+      required:
+      - categorie
+      - description
+      - id
       - origine
     DonneesOperationRequest:
       oneOf:
@@ -614,6 +896,13 @@ components:
       - $ref: '#/components/schemas/CaisseOuvrirRequest'
       - $ref: '#/components/schemas/CaisseCloturerRequest'
       - $ref: '#/components/schemas/CaisseExpliquerRequest'
+      - $ref: '#/components/schemas/ArticleCreerRequest'
+      - $ref: '#/components/schemas/ArticleModifierRequest'
+      - $ref: '#/components/schemas/CompositionDefinirRequest'
+      - $ref: '#/components/schemas/AchatCreerRequest'
+      - $ref: '#/components/schemas/SortieCreerRequest'
+      - $ref: '#/components/schemas/ComptageCreerRequest'
+      - $ref: '#/components/schemas/SaisieAnnulerRequest'
     EntreeAudit:
       type: object
       properties:
@@ -733,6 +1022,44 @@ components:
       - ecart
       - moyen
       - sorti
+    LigneComposition:
+      type: object
+      properties:
+        article_id:
+          type: string
+          format: uuid
+        designation:
+          type: string
+        feuilles:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        pour:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - article_id
+      - designation
+      - feuilles
+    LigneCompositionDefinirRequest:
+      type: object
+      properties:
+        article_id:
+          type: string
+          format: uuid
+        feuilles:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        pour:
+          type: integer
+          maximum: 10000
+          minimum: 1
+      required:
+      - article_id
+      - feuilles
+      - pour
     LigneCreerRequest:
       type: object
       properties:
@@ -810,6 +1137,22 @@ components:
       - organisation
       - permissions
       - role
+    Niveau:
+      type: object
+      properties:
+        boutique_id:
+          type: string
+          format: uuid
+        feuilles:
+          type: integer
+        compte_le:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - boutique_id
+      - compte_le
+      - feuilles
     OperationRequest:
       type: object
       properties:
@@ -1015,6 +1358,112 @@ components:
         * `proprietaire` - Propriétaire
         * `gerant` - Gérant
         * `operateur` - Opérateur
+    Saisie:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        boutique_id:
+          type: string
+          format: uuid
+        article_id:
+          type: string
+          format: uuid
+        designation:
+          type: string
+        nature:
+          $ref: '#/components/schemas/SaisieNatureEnum'
+        quantite:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Quantité en feuilles
+        motif:
+          type: string
+          maxLength: 300
+        montant:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          title: Montant en FCFA
+        fournisseur:
+          type: string
+          maxLength: 120
+        origine:
+          type: string
+          maxLength: 20
+        attendu:
+          type: integer
+          nullable: true
+        premier:
+          type: boolean
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+        par:
+          type: string
+        annulation:
+          allOf:
+          - $ref: '#/components/schemas/SaisieAnnulation'
+          nullable: true
+      required:
+      - annulation
+      - article_id
+      - attendu
+      - boutique_id
+      - cree_le
+      - designation
+      - id
+      - nature
+      - par
+      - premier
+      - quantite
+    SaisieAnnulation:
+      type: object
+      properties:
+        motif:
+          type: string
+          maxLength: 300
+        par:
+          type: string
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cree_le
+      - motif
+      - par
+    SaisieAnnulerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        motif:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - id
+      - motif
+    SaisieNatureEnum:
+      enum:
+      - achat
+      - perte
+      - usage_interne
+      - comptage
+      type: string
+      description: |-
+        * `achat` - Achat
+        * `perte` - Papier gâché
+        * `usage_interne` - Usage interne
+        * `comptage` - Comptage
     Signature:
       type: object
       properties:
@@ -1026,6 +1475,42 @@ components:
       required:
       - le
       - par
+    SortieCreerNatureEnum:
+      enum:
+      - perte
+      - usage_interne
+      type: string
+      description: |-
+        * `perte` - perte
+        * `usage_interne` - usage_interne
+    SortieCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        article_id:
+          type: string
+          format: uuid
+        nature:
+          $ref: '#/components/schemas/SortieCreerNatureEnum'
+        quantite:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+        motif:
+          type: string
+          maxLength: 300
+      required:
+      - article_id
+      - boutique_id
+      - id
+      - motif
+      - nature
+      - quantite
     StatutEnum:
       enum:
       - appliquee

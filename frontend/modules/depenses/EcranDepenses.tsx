@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, HorsLigne } from "@/noyau/api/client";
 import { formaterDate, formaterMois, formaterMontant } from "@/noyau/format";
@@ -201,6 +202,9 @@ function LigneDepense({
         <p className="mt-1 text-sm">
           Annulée par {annulation.par} : {annulation.motif}
         </p>
+      ) : depense.source_type ? (
+        // Annulée seule, l'argent reviendrait et le papier resterait dans le stock.
+        <p className="mt-1 text-sm text-texte-secondaire">Pour l’annuler, annule l’achat dans « Stock ».</p>
       ) : (
         onAnnuler && (
           <button
@@ -223,7 +227,7 @@ const NATURES: { code: Nature; libelle: string }[] = [
 ];
 
 function FormulaireDepense({ onFermer }: { onFermer: () => void }) {
-  const { moi, ecrire } = useSession();
+  const { moi, peut, ecrire } = useSession();
   const [nature, setNature] = useState<Nature>("depense");
   const [montant, setMontant] = useState<number | null>(null);
   const [categorie, setCategorie] = useState<Categorie | null>(null);
@@ -275,6 +279,15 @@ function FormulaireDepense({ onFermer }: { onFermer: () => void }) {
                 className="grid-cols-2"
               />
             </div>
+          )}
+          {choisie === "papier" && peut("stock.acheter") && (
+            <p className="rounded-lg border border-attente p-3 text-sm">
+              Du papier pour les machines ? Note plutôt l’achat dans{" "}
+              <Link href="/stock" className="text-primaire underline">
+                Stock
+              </Link>{" "}
+              : le papier entre dans le stock et la dépense s’écrit toute seule. Ne la note pas ici aussi.
+            </p>
           )}
           <Champ
             libelle={choisie === "autre" ? "À quoi l’argent a servi" : "Précision (facultatif)"}

@@ -31,5 +31,8 @@ export interface ManifesteModule {
   tuiles: Tuile[];
   operations: Record<string, DescriptionOperation>;
   /** Traduit les actions et les champs du journal en français courant. */
-  journal: { actions: Record<string, string>; champs: Record<string, string> };
+  journal: { actions: Record<string, string>; champs: Record<string, ChampJournal> };
 }
+
+/** Un libellé, ou un libellé et la façon d'écrire la valeur, ou `null` pour ne rien montrer. */
+export type ChampJournal = string | { libelle: string; ecrire: (valeur: unknown) => string } | null;

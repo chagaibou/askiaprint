@@ -72,7 +72,7 @@ def test_conflit_de_modification_refuse_avec_un_motif(askia):
     [
         (nouveau_client(nom=""), "nom : "),
         (nouveau_client(version=99), "pas connue"),
-        (operation("vente.creer", {}), "pas connue"),
+        (operation("facture.creer", {}), "pas connue"),
     ],
 )
 def test_refus_garde_une_trace_et_ne_bloque_pas_la_suite(askia, saisie, motif):

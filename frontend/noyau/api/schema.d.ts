@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["catalogue_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients/": {
         parameters: {
             query?: never;
@@ -143,10 +160,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ventes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["ventes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Annulation: {
+            motif: string;
+            par: string;
+            /** Format: date-time */
+            readonly cree_le: string;
+        };
         Appareil: {
             /** Format: uuid */
             id: string;
@@ -186,7 +226,7 @@ export interface components {
             identifiant: string;
             mot_de_passe: string;
         };
-        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"];
+        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"];
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -203,6 +243,23 @@ export interface components {
             /** Format: date-time */
             readonly enregistre_le: string;
         };
+        Ligne: {
+            /** Format: uuid */
+            prestation_id: string;
+            designation: string;
+            quantite: number;
+            prix_unitaire: number;
+            prix_catalogue: number;
+            taux_tva?: number;
+            /** Format: int64 */
+            montant: number;
+        };
+        LigneCreerRequest: {
+            /** Format: uuid */
+            prestation_id: string;
+            quantite: number;
+            prix_unitaire: number;
+        };
         LotRequest: {
             /** Format: uuid */
             appareil_id: string;
@@ -210,6 +267,13 @@ export interface components {
             utilisateur_id: string;
             operations: components["schemas"]["OperationRequest"][];
         };
+        /**
+         * @description * `especes` - Espèces
+         *     * `orange_money` - Orange Money
+         *     * `moov_money` - Moov Money
+         * @enum {string}
+         */
+        ModePaiementEnum: "especes" | "orange_money" | "moov_money";
         Moi: {
             /** Format: uuid */
             id: string;
@@ -232,6 +296,33 @@ export interface components {
         PageJournal: {
             suivante: number | null;
             entrees: components["schemas"]["EntreeAudit"][];
+        };
+        Prestation: {
+            /** Format: uuid */
+            readonly id: string;
+            nom: string;
+            /** Prix en FCFA */
+            prix_unitaire: number;
+            favori?: boolean;
+            actif?: boolean;
+            readonly version: number;
+        };
+        PrestationCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            prix_unitaire: number;
+            favori: boolean;
+            actif: boolean;
+        };
+        PrestationModifierRequest: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            prix_unitaire: number;
+            favori: boolean;
+            actif: boolean;
+            version: number;
         };
         ReferenceNommee: {
             /** Format: uuid */
@@ -269,6 +360,39 @@ export interface components {
          * @enum {string}
          */
         StatutEnum: "appliquee" | "refusee";
+        Vente: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            mode_paiement: components["schemas"]["ModePaiementEnum"];
+            reference_externe?: string;
+            /**
+             * Total en FCFA
+             * Format: int64
+             */
+            total: number;
+            /** Format: date-time */
+            readonly cree_le: string;
+            vendeur: string;
+            appareil: string;
+            lignes: components["schemas"]["Ligne"][];
+            annulation: components["schemas"]["Annulation"] | null;
+        };
+        VenteAnnulerRequest: {
+            /** Format: uuid */
+            id: string;
+            motif: string;
+        };
+        VenteCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            mode_paiement: components["schemas"]["ModePaiementEnum"];
+            reference_externe: string;
+            lignes: components["schemas"]["LigneCreerRequest"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -297,6 +421,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appareil"];
+                };
+            };
+        };
+    };
+    catalogue_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prestation"][];
                 };
             };
         };
@@ -441,6 +584,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["References"];
+                };
+            };
+        };
+    };
+    ventes_list: {
+        parameters: {
+            query: {
+                jour: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vente"][];
                 };
             };
         };

@@ -15,6 +15,8 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["http://localho
 # Les modules métier. Ajouter un module = ajouter une ligne ici (règle 1).
 MODULES_METIER = [
     "modules.clients",
+    "modules.catalogue",
+    "modules.ventes",
 ]
 
 INSTALLED_APPS = [

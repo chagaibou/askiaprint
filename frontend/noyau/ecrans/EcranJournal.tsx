@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, HorsLigne, type Schemas } from "../api/client";
 import { formaterDate } from "../format";
+import type { ChampJournal } from "../modules";
 import { useSession } from "../session";
 import { Bouton, Carte, Titre, Vide } from "../ui";
 
@@ -11,8 +12,6 @@ type Entree = Schemas["EntreeAudit"];
 /** Le journal reste sur le serveur : c'est la preuve, il n'est jamais copié sur l'appareil. */
 export function EcranJournal() {
   const { modules } = useSession();
-  const actions = Object.assign({}, ...modules.map((module) => module.journal.actions));
-  const champs = Object.assign({}, ...modules.map((module) => module.journal.champs));
   const [entrees, setEntrees] = useState<Entree[]>([]);
   const [suivante, setSuivante] = useState<number | null>(null);
   const [message, setMessage] = useState("Chargement…");
@@ -45,18 +44,22 @@ export function EcranJournal() {
       {entrees.length > 0 && (
         <Carte bordABord>
           <ul className="divide-y divide-trait">
-            {entrees.map((entree) => (
-              <li key={entree.id} className="p-4">
-                <p>
-                  <span className="font-medium">{entree.acteur_nom}</span> {actions[entree.action] ?? entree.action}
-                </p>
-                <Changements avant={entree.avant} apres={entree.apres} libelles={champs} />
-                <p className="text-sm text-texte-secondaire">
-                  {formaterDate(entree.survenu_le)}
-                  {entree.appareil && ` · appareil ${entree.appareil}`}
-                </p>
-              </li>
-            ))}
+            {entrees.map((entree) => {
+              const journal = modules.find((module) => entree.action in module.journal.actions)?.journal;
+              return (
+                <li key={entree.id} className="p-4">
+                  <p>
+                    <span className="font-medium">{entree.acteur_nom}</span>{" "}
+                    {journal?.actions[entree.action] ?? entree.action}
+                  </p>
+                  <Changements avant={entree.avant} apres={entree.apres} champs={journal?.champs ?? {}} />
+                  <p className="text-sm text-texte-secondaire">
+                    {formaterDate(entree.survenu_le)}
+                    {entree.appareil && ` · appareil ${entree.appareil}`}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         </Carte>
       )}
@@ -72,24 +75,33 @@ export function EcranJournal() {
 function Changements({
   avant,
   apres,
-  libelles,
+  champs,
 }: {
   avant: unknown;
   apres: unknown;
-  libelles: Record<string, string>;
+  champs: Record<string, ChampJournal>;
 }) {
   const ancien = (avant ?? {}) as Record<string, unknown>;
   const nouveau = (apres ?? {}) as Record<string, unknown>;
-  const champs = Object.keys(nouveau).filter(
-    (champ) => !["id", "version"].includes(champ) && (nouveau[champ] || "") !== (ancien[champ] || ""),
+  const modifies = Object.keys(nouveau).filter(
+    (champ) =>
+      !["id", "version"].includes(champ) &&
+      champs[champ] !== null &&
+      JSON.stringify(nouveau[champ] || "") !== JSON.stringify(ancien[champ] || ""),
   );
   return (
     <ul className="text-sm">
-      {champs.map((champ) => (
-        <li key={champ}>
-          {libelles[champ] ?? champ} : {ancien[champ] ? <s>{String(ancien[champ])}</s> : null} {String(nouveau[champ] || "(vide)")}
-        </li>
-      ))}
+      {modifies.map((champ) => {
+        const description = champs[champ] ?? champ;
+        const { libelle, ecrire } =
+          typeof description === "string" ? { libelle: description, ecrire: String } : description;
+        return (
+          <li key={champ}>
+            {libelle} : {ancien[champ] ? <s>{ecrire(ancien[champ])}</s> : null}{" "}
+            {nouveau[champ] ? ecrire(nouveau[champ]) : "(vide)"}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aExpliquer, type Caisse, caisseOuverte, lignesEnEcart, projeterCaisses } from "@/modules/caisse/donnees";
+import { aExpliquer, type Caisse, caisseOuverte, lignesEnEcart, projeterCaisses, totalSorti } from "@/modules/caisse/donnees";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
 const vente = (id: string, quantite: number, mode_paiement = "especes") => ({
@@ -27,7 +27,7 @@ function operation(
   return { id: crypto.randomUUID(), type, version: 1, donnees, cree_le, statut };
 }
 const projeter = (operations: OperationLocale[], fiches: FicheLocale[] = [], ventes: FicheLocale[] = []) =>
-  projeterCaisses(fiches, ventes, operations, "Awa");
+  projeterCaisses(fiches, ventes, [], operations, "Awa");
 const attendus = (caisse: Caisse) => Object.fromEntries(caisse.lignes.map((l) => [l.moyen, l.attendu]));
 const fiche = ({ ...caisse }: Caisse): FicheLocale => ({ jeu: "caisses", id: caisse.id, donnees: caisse });
 
@@ -61,6 +61,42 @@ describe("projeterCaisses", () => {
     );
     expect(attendus(caisse).especes).toBe(14_000);
     expect(caisse.enAttente).toBe(false);
+  });
+
+  it("déduit les dépenses et l'argent remis, même sans internet", () => {
+    const depense = (id: string, montant: number, champs = {}) => ({
+      id,
+      boutique_id: "b",
+      categorie: "toner",
+      origine: "especes",
+      montant,
+      description: "",
+      ...champs,
+    });
+    const [caisse] = projeter([
+      operation("caisse.ouvrir", 8, ouverture),
+      operation("vente.creer", 9, vente("v1", 50)),
+      operation("depense.creer", 10, depense("d1", 4_000)),
+      operation("depense.creer", 11, depense("d2", 6_000, { categorie: "remise" })),
+      operation("depense.creer", 12, depense("d3", 900)),
+      operation("depense.annuler", 13, { id: "d3", motif: "Erreur" }),
+      operation("depense.creer", 14, depense("d4", 50_000, { origine: "hors_caisse" })),
+      operation("depense.creer", 14, depense("d5", 700), "refusee"),
+      operation("caisse.cloturer", 18, cloture(5_000)),
+      operation("depense.creer", 19, depense("d6", 300)),
+    ]);
+    expect(attendus(caisse).especes).toBe(5_000);
+    expect(totalSorti(caisse.lignes)).toBe(10_000);
+    expect(lignesEnEcart(caisse)).toEqual([]);
+    expect(caisse.caisse_fermee).toEqual({ nombre: 1, montant: -300 });
+  });
+
+  it("lit une caisse gardée sur l'appareil avant le module Dépenses", () => {
+    const [ouverte] = projeter([operation("caisse.ouvrir", 8, ouverture)]);
+    // JSON efface les champs `undefined`.
+    const lignes = ouverte.lignes.map((ligne) => ({ ...ligne, sorti: undefined }));
+    const ancienne = JSON.parse(JSON.stringify({ ...ouverte, lignes })) as Caisse;
+    expect(totalSorti(projeter([], [fiche(ancienne)])[0].lignes)).toBe(0);
   });
 
   it("met à part les ventes faites caisse fermée", () => {

@@ -1,3 +1,4 @@
+import { projeterDepenses } from "@/modules/depenses/donnees";
 import { projeterVentes } from "@/modules/ventes/donnees";
 import type { Schemas } from "@/noyau/api/client";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
@@ -23,22 +24,32 @@ const compter = (attendu: number, compte: number | null) => ({
 
 /**
  * Les caisses du serveur, plus les saisies d'ici qu'il n'a pas encore comptées : ouvertures,
- * clôtures, ventes et annulations. Même règle que `services.py` : c'est l'heure d'une vente
- * qui dit à quelle caisse elle appartient. La plus récente d'abord.
+ * clôtures, ventes, dépenses et annulations. Même règle que `services.py` : c'est l'heure d'un
+ * mouvement qui dit à quelle caisse il appartient. La plus récente d'abord.
  */
 export function projeterCaisses(
   fiches: FicheLocale[],
   fichesVentes: FicheLocale[],
+  fichesDepenses: FicheLocale[],
   operations: OperationLocale[],
   auteur: string,
 ): CaisseAffichee[] {
   const caisses = new Map<string, CaisseAffichee>(
-    fiches.map((fiche) => [fiche.id, { ...(fiche.donnees as unknown as Caisse), enAttente: false }]),
+    fiches.map((fiche) => {
+      const caisse = fiche.donnees as unknown as Caisse;
+      // Une fiche reçue avant le module Dépenses n'a pas de champ `sorti`.
+      const lignes = caisse.lignes.map((ligne) => ({ ...ligne, sorti: ligne.sorti ?? 0 }));
+      return [fiche.id, { ...caisse, lignes, enAttente: false }];
+    }),
   );
   const ventes = new Map(
     projeterVentes(fichesVentes, operations, auteur, new Map()).map((vente) => [vente.id, vente]),
   );
-  const mouvements: { boutique: string; moyen: Moyen; montant: number; le: number }[] = [];
+  const depenses = new Map(
+    projeterDepenses(fichesDepenses, operations, auteur).map((depense) => [depense.id, depense]),
+  );
+  /** `sorti` : la part due à une dépense ou une remise, en positif. */
+  const mouvements: { boutique: string; moyen: Moyen; montant: number; sorti: number; le: number }[] = [];
 
   for (const { type, donnees, statut, cree_le } of operations) {
     if (statut === "refusee") continue;
@@ -54,7 +65,7 @@ export function projeterCaisses(
         fond,
         ouverture: signature,
         cloture: null,
-        lignes: MOYENS.map(({ code }) => ({ moyen: code, ...compter(code === "especes" ? fond : 0, null) })),
+        lignes: MOYENS.map(({ code }) => ({ moyen: code, sorti: 0, ...compter(code === "especes" ? fond : 0, null) })),
         explications: [],
         arrives_apres_cloture: RIEN,
         caisse_fermee: RIEN,
@@ -68,8 +79,9 @@ export function projeterCaisses(
       caisses.set(id, {
         ...caisse,
         cloture: signature,
-        lignes: caisse.lignes.map(({ moyen, attendu }) => ({
+        lignes: caisse.lignes.map(({ moyen, attendu, sorti }) => ({
           moyen,
+          sorti,
           ...compter(attendu, comptes.find((compte) => compte.moyen === moyen)?.montant ?? 0),
         })),
         explications: explication ? [...caisse.explications, { ...signature, motif: explication }] : caisse.explications,
@@ -90,13 +102,26 @@ export function projeterCaisses(
         boutique: vente.boutique_id,
         moyen: vente.mode_paiement,
         montant: type === "vente.creer" ? vente.total : -vente.total,
+        sorti: 0,
+        le: Date.parse(cree_le),
+      });
+    }
+    if (type === "depense.creer" || type === "depense.annuler") {
+      const depense = depenses.get(donnees.id as string);
+      if (!depense || depense.origine === "hors_caisse") continue;
+      const sorti = type === "depense.creer" ? depense.montant : -depense.montant;
+      mouvements.push({
+        boutique: depense.boutique_id,
+        moyen: depense.origine,
+        montant: -sorti,
+        sorti,
         le: Date.parse(cree_le),
       });
     }
   }
 
   const triees = [...caisses.values()].sort((a, b) => Date.parse(b.ouverture.le) - Date.parse(a.ouverture.le));
-  for (const { boutique, moyen, montant, le } of mouvements) {
+  for (const { boutique, moyen, montant, sorti, le } of mouvements) {
     const rang = triees.findIndex((c) => c.boutique_id === boutique && Date.parse(c.ouverture.le) <= le);
     if (rang === -1) continue;
     const caisse = triees[rang];
@@ -107,7 +132,7 @@ export function projeterCaisses(
       triees[rang] = {
         ...caisse,
         lignes: caisse.lignes.map((ligne) =>
-          ligne.moyen === moyen ? { moyen, ...compter(ligne.attendu + montant, ligne.compte) } : ligne,
+          ligne.moyen === moyen ? { moyen, sorti: ligne.sorti + sorti, ...compter(ligne.attendu + montant, ligne.compte) } : ligne,
         ),
       };
     }
@@ -117,6 +142,9 @@ export function projeterCaisses(
 
 export const caisseOuverte = (caisses: CaisseAffichee[], boutique: string) =>
   caisses.find((caisse) => !caisse.cloture && caisse.boutique_id === boutique);
+
+/** Dépenses et argent remis au propriétaire, tous moyens de paiement réunis. */
+export const totalSorti = (lignes: Caisse["lignes"]) => lignes.reduce((total, { sorti }) => total + sorti, 0);
 
 /** Un manque en espèces et un surplus Orange Money ne s'annulent pas : on les garde séparés. */
 export const lignesEnEcart = (caisse: Caisse) => caisse.lignes.filter((ligne) => ligne.ecart);

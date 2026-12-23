@@ -11,6 +11,7 @@ export function useCaisses() {
         projeterCaisses(
           await base.fiches.where("jeu").equals("caisses").toArray(),
           await base.fiches.where("jeu").equals("ventes").toArray(),
+          await base.fiches.where("jeu").equals("depenses").toArray(),
           await base.operations.orderBy("ordre").toArray(),
           moi.nom,
         ),

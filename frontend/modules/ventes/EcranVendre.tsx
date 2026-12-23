@@ -10,7 +10,7 @@ import { usePrestations } from "@/modules/catalogue/usePrestations";
 import type { Schemas } from "@/noyau/api/client";
 import { formaterMontant } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
-import { Bouton, Carte, Champ, PaveNumerique, Titre, Vide } from "@/noyau/ui";
+import { Bouton, Carte, Champ, Choix, PaveNumerique, Titre, Vide } from "@/noyau/ui";
 import { calculerTotal, estSousMinimum, libelleMode, type ModePaiement, MODES, MAXIMUMS, saisirChiffres } from "./donnees";
 
 interface LigneTicket {
@@ -254,19 +254,7 @@ function Comptoir({
                   }
                   onEffacer={() => changerValeur((valeur) => (aRemplacer ? 0 : Math.floor(valeur / 10)))}
                 />
-                <div role="group" aria-label="Mode de paiement" className="grid grid-cols-3 gap-2">
-                  {MODES.map(({ code, libelle }) => (
-                    <button
-                      key={code}
-                      type="button"
-                      aria-pressed={mode === code}
-                      onClick={() => setMode(code)}
-                      className="min-h-12 cursor-pointer rounded-lg border border-trait px-1 text-sm font-medium aria-pressed:border-2 aria-pressed:border-primaire aria-pressed:text-primaire"
-                    >
-                      {libelle}
-                    </button>
-                  ))}
-                </div>
+                <Choix libelle="Mode de paiement" options={MODES} valeur={mode} onValeur={setMode} className="grid-cols-3" />
                 {mode !== "especes" && (
                   <Champ
                     libelle="Numéro de transaction (facultatif)"

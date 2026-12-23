@@ -64,6 +64,38 @@ export function Case({ libelle, ...props }: Omit<ComponentProps<"input">, "type"
   );
 }
 
+/** Quelques boutons dont un seul est choisi : plus rapide à toucher qu'une liste déroulante. */
+export function Choix<Code extends string>({
+  libelle,
+  options,
+  valeur,
+  onValeur,
+  className = "",
+}: {
+  libelle: string;
+  options: { code: Code; libelle: string }[];
+  valeur: Code | null;
+  onValeur: (code: Code) => void;
+  /** Le nombre de colonnes. */
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={libelle} className={`grid gap-2 ${className}`}>
+      {options.map((option) => (
+        <button
+          key={option.code}
+          type="button"
+          aria-pressed={valeur === option.code}
+          onClick={() => onValeur(option.code)}
+          className="min-h-12 cursor-pointer rounded-lg border border-trait px-1 text-sm font-medium aria-pressed:border-2 aria-pressed:border-primaire aria-pressed:text-primaire"
+        >
+          {option.libelle}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"];
 
 /** Pavé numérique : évite le clavier du téléphone, qui cache la moitié de l'écran. */

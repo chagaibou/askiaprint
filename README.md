@@ -2,11 +2,12 @@
 
 Logiciel de gestion d'imprimerie : ventes, caisse et stock, même sans connexion internet.
 
-Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue, Ventes et Caisse, et de quoi lancer le tout sur un ordinateur ou un serveur. Le stock viendra s'y brancher.
+Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue, Ventes, Dépenses et Caisse, et de quoi lancer le tout sur un ordinateur ou un serveur. Le stock viendra s'y brancher.
 
 - [Comprendre le socle](docs/comprendre-le-socle.md) : noyau, modules et événements, expliqués avec des exemples d'imprimerie
 - [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock reçoivent
 - [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
+- [Les dépenses](docs/depenses.md) : noter un achat ou de l'argent remis au propriétaire
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Essayer AskiaPrint sans rien installer
@@ -39,6 +40,7 @@ Une imprimerie créée avant l'arrivée d'un module doit l'allumer. Allumer Cais
 
 ```sh
 docker compose exec backend python manage.py activer_module caisse --organisation <identifiant>
+docker compose exec backend python manage.py activer_module depenses --organisation <identifiant>
 ```
 
 ## Vérifier le code
@@ -75,7 +77,7 @@ Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'u
 ```
 backend/
   noyau/       organisations, identité, audit, événements, synchronisation
-  modules/     un dossier par module métier (caisse, catalogue, clients, ventes)
+  modules/     un dossier par module métier (caisse, catalogue, clients, depenses, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants
   modules/     les écrans de chaque module

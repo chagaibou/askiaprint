@@ -2,10 +2,11 @@
 
 Logiciel de gestion d'imprimerie : ventes, caisse et stock, même sans connexion internet.
 
-Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue et Ventes, et de quoi lancer le tout sur un ordinateur ou un serveur. La caisse et le stock viendront s'y brancher.
+Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue, Ventes et Caisse, et de quoi lancer le tout sur un ordinateur ou un serveur. Le stock viendra s'y brancher.
 
 - [Comprendre le socle](docs/comprendre-le-socle.md) : noyau, modules et événements, expliqués avec des exemples d'imprimerie
-- [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock recevront
+- [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock reçoivent
+- [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Lancer AskiaPrint sur son ordinateur
@@ -28,10 +29,10 @@ Ajouter un employé (rôles : `proprietaire`, `gerant`, `operateur`) :
 docker compose exec backend python manage.py creer_utilisateur "Awa" --organisation <identifiant affiché à la création> --identifiant 66000000 --role gerant
 ```
 
-Une imprimerie créée avant l'arrivée d'un module doit l'allumer. Allumer Ventes allume aussi Catalogue :
+Une imprimerie créée avant l'arrivée d'un module doit l'allumer. Allumer Caisse allume aussi Ventes et Catalogue, et reprend les ventes déjà faites :
 
 ```sh
-docker compose exec backend python manage.py activer_module ventes --organisation <identifiant>
+docker compose exec backend python manage.py activer_module caisse --organisation <identifiant>
 ```
 
 ## Vérifier le code
@@ -68,7 +69,7 @@ Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'u
 ```
 backend/
   noyau/       organisations, identité, audit, événements, synchronisation
-  modules/     un dossier par module métier (catalogue, clients, ventes)
+  modules/     un dossier par module métier (caisse, catalogue, clients, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants
   modules/     les écrans de chaque module

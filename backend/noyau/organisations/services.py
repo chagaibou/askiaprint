@@ -27,3 +27,13 @@ def activer_module(code: str) -> None:
 def boutique_existe(boutique_id: UUID) -> bool:
     """Vrai si la boutique appartient à l'imprimerie en cours."""
     return Boutique.objects.filter(id=boutique_id).exists()
+
+
+def verrouiller_boutique(boutique_id: UUID) -> bool:
+    """Fait passer une par une, jusqu'à la fin de la transaction, les opérations d'une boutique.
+
+    Renvoie False si la boutique n'appartient pas à l'imprimerie en cours. Une vente, qui
+    cite seulement la boutique, n'est pas retenue par ce verrou.
+    """
+    boutiques = Boutique.objects.select_for_update(no_key=True)
+    return boutiques.filter(id=boutique_id).first() is not None

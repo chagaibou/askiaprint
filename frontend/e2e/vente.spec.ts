@@ -1,14 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { seConnecter } from "./outils";
-
-async function ajouterPrestation(page: Page, nom: string, prix: string) {
-  await page.getByRole("link", { name: "Tarifs", exact: true }).click();
-  await page.getByRole("button", { name: "Ajouter" }).click();
-  await page.getByLabel("Nom").fill(nom);
-  await page.getByLabel("Prix à l’unité, en FCFA").fill(prix);
-  await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByRole("button", { name: nom })).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { ajouterPrestation, seConnecter } from "./outils";
 
 test("une vente et son annulation faites sans internet arrivent au serveur", async ({ page, context, browser }) => {
   const copie = `Copie ${Date.now()}`;

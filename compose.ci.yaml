@@ -1,0 +1,6 @@
+# Tests de bout en bout : images de production, sans HTTPS ni Caddy.
+services:
+  backend:
+    environment: { HTTPS: "0" }
+  frontend:
+    ports: ["127.0.0.1:3000:3000"]

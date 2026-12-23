@@ -1,0 +1,473 @@
+openapi: 3.0.3
+info:
+  title: AskiaPrint
+  version: '1'
+paths:
+  /api/v1/appareils:
+    post:
+      operationId: appareils_create
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - appareils
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppareilRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appareil'
+          description: ''
+  /api/v1/clients/:
+    get:
+      operationId: clients_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - clients
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+          description: ''
+  /api/v1/connexion:
+    post:
+      operationId: connexion_create
+      tags:
+      - connexion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnexionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Moi'
+          description: ''
+  /api/v1/deconnexion:
+    post:
+      operationId: deconnexion_create
+      tags:
+      - deconnexion
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/journal:
+    get:
+      operationId: journal_retrieve
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      tags:
+      - journal
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageJournal'
+          description: ''
+  /api/v1/moi:
+    get:
+      operationId: moi_retrieve
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      tags:
+      - moi
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Moi'
+          description: ''
+  /api/v1/synchronisation/operations:
+    post:
+      operationId: synchronisation_operations_create
+      description: |-
+        Seule porte d'entrée des écritures métier, en ligne comme hors ligne.
+
+        Elle n'ouvre pas de contexte global : chaque opération a sa propre transaction, pour
+        qu'une panne au milieu du lot n'annule pas les opérations déjà appliquées.
+      tags:
+      - synchronisation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LotRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatLot'
+          description: ''
+  /api/v1/synchronisation/references:
+    get:
+      operationId: synchronisation_references_retrieve
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: query
+        name: depuis
+        schema:
+          type: string
+          format: date-time
+      tags:
+      - synchronisation
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/References'
+          description: ''
+components:
+  schemas:
+    Appareil:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - id
+      - nom
+    AppareilRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - id
+      - nom
+    Client:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 120
+        telephone:
+          type: string
+          title: Téléphone
+          maxLength: 30
+        note:
+          type: string
+          maxLength: 500
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - nom
+      - version
+    ClientCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        telephone:
+          type: string
+          maxLength: 30
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - id
+      - nom
+      - note
+      - telephone
+    ClientModifierRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        telephone:
+          type: string
+          maxLength: 30
+        note:
+          type: string
+          maxLength: 500
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - nom
+      - note
+      - telephone
+      - version
+    ConnexionRequest:
+      type: object
+      properties:
+        identifiant:
+          type: string
+          minLength: 1
+          maxLength: 120
+        mot_de_passe:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - identifiant
+      - mot_de_passe
+    DonneesOperationRequest:
+      oneOf:
+      - $ref: '#/components/schemas/ClientCreerRequest'
+      - $ref: '#/components/schemas/ClientModifierRequest'
+    EntreeAudit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        acteur_nom:
+          type: string
+          maxLength: 120
+        action:
+          type: string
+          maxLength: 100
+        objet_type:
+          type: string
+          maxLength: 50
+        objet_id:
+          type: string
+          format: uuid
+        avant:
+          nullable: true
+        apres:
+          nullable: true
+        appareil:
+          type: string
+        survenu_le:
+          type: string
+          format: date-time
+        enregistre_le:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - acteur_nom
+      - action
+      - enregistre_le
+      - id
+      - objet_id
+      - objet_type
+      - survenu_le
+    LotRequest:
+      type: object
+      properties:
+        appareil_id:
+          type: string
+          format: uuid
+        utilisateur_id:
+          type: string
+          format: uuid
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationRequest'
+      required:
+      - appareil_id
+      - operations
+      - utilisateur_id
+    Moi:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        organisation:
+          $ref: '#/components/schemas/ReferenceNommee'
+        boutiques:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferenceNommee'
+        permissions:
+          type: array
+          items:
+            type: string
+        modules:
+          type: array
+          items:
+            type: string
+      required:
+      - boutiques
+      - id
+      - modules
+      - nom
+      - organisation
+      - permissions
+      - role
+    OperationRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          minLength: 1
+          maxLength: 100
+        version:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        donnees:
+          $ref: '#/components/schemas/DonneesOperationRequest'
+        cree_le:
+          type: string
+          format: date-time
+      required:
+      - cree_le
+      - donnees
+      - id
+      - type
+      - version
+    PageJournal:
+      type: object
+      properties:
+        suivante:
+          type: integer
+          nullable: true
+        entrees:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntreeAudit'
+      required:
+      - entrees
+      - suivante
+    ReferenceNommee:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+      required:
+      - id
+      - nom
+    References:
+      type: object
+      properties:
+        curseur:
+          type: string
+          format: date-time
+        jeux:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties: {}
+      required:
+      - curseur
+      - jeux
+    ResultatLot:
+      type: object
+      properties:
+        resultats:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultatOperation'
+      required:
+      - resultats
+    ResultatOperation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        statut:
+          $ref: '#/components/schemas/StatutEnum'
+        motif:
+          type: string
+      required:
+      - id
+      - motif
+      - statut
+    RoleEnum:
+      enum:
+      - proprietaire
+      - gerant
+      - operateur
+      type: string
+      description: |-
+        * `proprietaire` - Propriétaire
+        * `gerant` - Gérant
+        * `operateur` - Opérateur
+    StatutEnum:
+      enum:
+      - appliquee
+      - refusee
+      type: string
+      description: |-
+        * `appliquee` - Appliquée
+        * `refusee` - Refusée
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

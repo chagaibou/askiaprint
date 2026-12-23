@@ -1,0 +1,29 @@
+# Développement : le code est relu à chaque modification.
+x-backend-dev: &backend-dev
+  build: { context: ./backend, args: { OPTIONS_UV: "" } }
+  user: root # pour créer des migrations dans le dossier partagé
+  volumes: ["./backend:/app"]
+
+services:
+  migration:
+    <<: *backend-dev
+    environment: { DEBUG: "1" }
+
+  backend:
+    <<: *backend-dev
+    environment: { DEBUG: "1" }
+    command: sh -c "python manage.py verifier_isolation && exec python manage.py runserver 0.0.0.0:8000"
+
+  worker:
+    <<: *backend-dev
+    environment: { DEBUG: "1" }
+
+  frontend:
+    build: { context: ./frontend, target: dependances }
+    command: npm run dev
+    environment: { BACKEND_URL: "http://backend:8000" }
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports: ["127.0.0.1:3000:3000"]

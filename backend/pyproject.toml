@@ -1,0 +1,64 @@
+[project]
+name = "askiaprint-backend"
+version = "0.1.0"
+description = "API d'AskiaPrint : noyau et modules métier"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=5.2.20,<5.3",
+    "djangorestframework>=3.18,<4",
+    "django-environ>=0.14,<1",
+    "drf-spectacular>=0.30,<1",
+    "gunicorn>=27,<28",
+    "procrastinate[django]>=3.12,<4",
+    "psycopg[binary]>=3.3,<4",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.18,<3",
+    "pytest>=8",
+    "pytest-django>=4.14,<5",
+    "ruff>=0.17,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# Les règles 1, 2 et 4 de l'architecture, vérifiées automatiquement.
+[tool.importlinter]
+root_packages = ["noyau", "modules"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Le noyau ne connaît aucun module métier"
+type = "forbidden"
+source_modules = ["noyau"]
+forbidden_modules = ["modules"]
+
+# Un module ancien n'importe jamais un module plus récent.
+# Ajouter les modules V2 sur une ligne au-dessus de ceux de la V1.
+[[tool.importlinter.contracts]]
+name = "Les versions s'empilent dans un seul sens"
+type = "layers"
+containers = ["modules"]
+layers = ["clients"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "Les tables de Clients n'appartiennent qu'à Clients"
+type = "protected"
+protected_modules = ["modules.clients.models"]
+allowed_importers = ["modules.clients"]

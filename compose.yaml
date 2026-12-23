@@ -1,0 +1,65 @@
+# Socle commun au développement et à la production.
+# Développement : docker compose up            (ajoute compose.override.yaml)
+# Production    : docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+name: askiaprint
+
+x-backend: &backend
+  build: ./backend
+  environment: &environnement
+    # Rôle restreint : l'isolation des imprimeries s'applique toujours.
+    DATABASE_URL: postgres://askiaprint_app:${MOT_DE_PASSE_APP:?Copier .env.example en .env}@base:5432/askiaprint
+    SECRET_KEY: ${SECRET_KEY:?Copier .env.example en .env}
+
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: askiaprint
+      POSTGRES_USER: askiaprint
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE_BASE:?Copier .env.example en .env}
+    volumes:
+      - donnees_base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U askiaprint -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Seul service qui utilise le propriétaire de la base. Il prépare les tables puis s'arrête.
+  migration:
+    <<: *backend
+    environment:
+      <<: *environnement
+      DATABASE_URL: postgres://askiaprint:${MOT_DE_PASSE_BASE}@base:5432/askiaprint
+      MOT_DE_PASSE_APP: ${MOT_DE_PASSE_APP}
+    command: sh -c "python manage.py migrate --noinput && python manage.py preparer_base"
+    depends_on:
+      base: { condition: service_healthy }
+
+  backend:
+    <<: *backend
+    command: sh -c "python manage.py verifier_isolation && exec gunicorn askiaprint.wsgi --bind 0.0.0.0:8000 --workers 3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://localhost:8000/api/sante', headers={'X-Forwarded-Proto': 'https'}))"]
+      interval: 5s
+      retries: 12
+    depends_on:
+      migration: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Traite les événements différés.
+  worker:
+    <<: *backend
+    command: sh -c "python manage.py verifier_isolation && exec python manage.py procrastinate worker"
+    depends_on:
+      migration: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  donnees_base:

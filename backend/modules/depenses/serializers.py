@@ -28,18 +28,20 @@ class DepenseSerializer(serializers.ModelSerializer):
             "origine",
             "montant",
             "description",
+            "source_type",
+            "source_id",
             "cree_le",
             "par",
             "annulation",
         ]
 
 
-class DepenseCreerSerializer(serializers.Serializer):
+class DepenseLieeSerializer(serializers.Serializer):
+    """Une dépense portée par l'opération d'un autre module, qui donne montant et boutique."""
+
     id = serializers.UUIDField()
-    boutique_id = serializers.UUIDField()
     categorie = serializers.ChoiceField(choices=Categorie.choices)
     origine = serializers.ChoiceField(choices=Origine.choices)
-    montant = serializers.IntegerField(min_value=1, max_value=MONTANT_MAX)
     description = serializers.CharField(max_length=200, allow_blank=True)
 
     def validate(self, donnees):
@@ -50,6 +52,11 @@ class DepenseCreerSerializer(serializers.Serializer):
                 "L'argent remis au propriétaire vient forcément de la caisse."
             )
         return donnees
+
+
+class DepenseCreerSerializer(DepenseLieeSerializer):
+    boutique_id = serializers.UUIDField()
+    montant = serializers.IntegerField(min_value=1, max_value=MONTANT_MAX)
 
 
 class DepenseAnnulerSerializer(serializers.Serializer):

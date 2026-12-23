@@ -55,7 +55,7 @@ name = "Les versions s'empilent dans un seul sens"
 type = "layers"
 containers = ["modules"]
 # « | » : deux modules du même étage qui ne se connaissent pas.
-layers = ["caisse", "ventes | depenses", "catalogue | clients"]
+layers = ["caisse | stock", "ventes | depenses", "catalogue | clients"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
@@ -87,3 +87,9 @@ name = "Les tables de Caisse n'appartiennent qu'à Caisse"
 type = "protected"
 protected_modules = ["modules.caisse.models"]
 allowed_importers = ["modules.caisse"]
+
+[[tool.importlinter.contracts]]
+name = "Les tables de Stock n'appartiennent qu'à Stock"
+type = "protected"
+protected_modules = ["modules.stock.models"]
+allowed_importers = ["modules.stock"]

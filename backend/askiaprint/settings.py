@@ -19,6 +19,7 @@ MODULES_METIER = [
     "modules.ventes",
     "modules.depenses",
     "modules.caisse",
+    "modules.stock",
 ]
 
 INSTALLED_APPS = [

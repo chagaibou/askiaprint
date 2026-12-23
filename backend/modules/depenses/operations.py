@@ -30,14 +30,31 @@ def creer(donnees: dict) -> Resultat:
 
 
 def annuler(donnees: dict) -> Resultat:
+    depense = _verrouiller(donnees["id"])
+    if depense.source_type:
+        # Sinon l'argent reviendrait, mais le papier acheté resterait dans le stock.
+        raise RefusOperation("Cette dépense vient d'un achat : annule l'achat, elle suivra.")
+    return _annuler(depense, donnees["motif"])
+
+
+def _verrouiller(depense_id) -> Depense:
     # Le verrou empêche deux appareils d'annuler la même dépense en même temps.
-    depense = Depense.objects.select_for_update().filter(id=donnees["id"]).first()
+    depense = Depense.objects.select_for_update().filter(id=depense_id).first()
     if depense is None:
         raise RefusOperation("Cette dépense n'existe pas.")
+    return depense
+
+
+def annuler_liee(depense_id, motif: str) -> Resultat:
+    """Pour le module qui a noté cette dépense, quand il annule ce qui l'a causée."""
+    return _annuler(_verrouiller(depense_id), motif)
+
+
+def _annuler(depense: Depense, motif: str) -> Resultat:
     if Annulation.objects.filter(depense=depense).exists():
         raise RefusOperation("Cette dépense est déjà annulée.")
     avant = DepenseSerializer(depense).data
-    Annulation.objects.create(depense=depense, motif=donnees["motif"])
+    Annulation.objects.create(depense=depense, motif=motif)
     apres = DepenseSerializer(depense).data
     _annoncer(depense, "annulee", apres)
     return Resultat("depense", depense.id, avant, apres)

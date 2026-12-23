@@ -1,6 +1,6 @@
 # Ajouter un module
 
-Le module Clients sert de modèle. Exemple avec un futur module Stock.
+Le module Clients sert de modèle. Exemple avec le module Stock.
 
 ## Côté serveur
 
@@ -44,6 +44,7 @@ Le menu, les adresses, les tuiles d'accueil et le mode hors ligne suivent tout s
 - Un module n'importe jamais les tables d'un autre, ni un module plus récent que lui.
 - Toute écriture métier passe par une opération.
 - Une opération qui cite un autre objet (`client_id`) doit le chercher avec le service du module concerné : une clé étrangère seule ne vérifie pas qu'il appartient à la même imprimerie.
+- Un module qui fait naître une dépense la demande à Dépenses (`noter_depense`) au lieu d'écrire la sienne : l'argent n'est compté qu'une fois. L'opération porte alors un champ `depense`, que l'appareil sait lire hors ligne (`lireOperation`).
 - Les montants sont des entiers en FCFA.
 - Une vente, une caisse ou un mouvement de stock porte toujours sa boutique.
 - On n'efface pas une opération validée, on ajoute une contre-opération.

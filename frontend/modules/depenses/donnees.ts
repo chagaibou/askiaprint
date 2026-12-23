@@ -43,6 +43,29 @@ export function decalerMois(mois: string, decalage: number): string {
 }
 
 /**
+ * Ce qu'une opération fait aux dépenses. Un autre module peut en porter une : l'achat de papier
+ * contient sa dépense, et l'annuler annule la dépense avec lui.
+ */
+export function lireOperation(
+  { type, donnees }: Pick<OperationLocale, "type" | "donnees">,
+  depenses: Iterable<Pick<Depense, "id" | "source_id">>,
+): { creee?: Omit<Depense, "par" | "cree_le" | "annulation">; annulee?: string } {
+  if (type === "depense.creer") {
+    return { creee: { ...(donnees as unknown as Schemas["DepenseCreerRequest"]), source_type: "", source_id: null } };
+  }
+  if (type === "depense.annuler") return { annulee: donnees.id as string };
+  if (donnees.depense) {
+    const { id, boutique_id, montant } = donnees as { id: string; boutique_id: string; montant: number };
+    const liee = donnees.depense as Schemas["DepenseLieeRequest"];
+    return { creee: { ...liee, boutique_id, montant, source_type: type.split(".")[0], source_id: id } };
+  }
+  if (type.endsWith(".annuler")) {
+    return { annulee: [...depenses].find(({ source_id }) => source_id && source_id === donnees.id)?.id };
+  }
+  return {};
+}
+
+/**
  * Les dépenses du serveur, plus les saisies et annulations d'ici pas encore confirmées.
  * Les plus récentes d'abord.
  */
@@ -54,20 +77,18 @@ export function projeterDepenses(
   const depenses = new Map<string, DepenseAffichee>(
     fiches.map((fiche) => [fiche.id, { ...(fiche.donnees as unknown as Depense), enAttente: false }]),
   );
-  for (const { type, donnees, statut, cree_le } of operations) {
+  for (const operation of operations) {
+    const { donnees, statut, cree_le } = operation;
     if (statut === "refusee") continue;
     const enAttente = statut === "en_attente";
-    if (type === "depense.creer") {
-      const saisie = donnees as unknown as Schemas["DepenseCreerRequest"];
-      if (depenses.has(saisie.id)) continue;
-      depenses.set(saisie.id, { ...saisie, cree_le, par: auteur, annulation: null, enAttente });
+    const { creee, annulee } = lireOperation(operation, depenses.values());
+    if (creee && !depenses.has(creee.id)) {
+      depenses.set(creee.id, { ...creee, cree_le, par: auteur, annulation: null, enAttente });
     }
-    if (type === "depense.annuler") {
-      const { id, motif } = donnees as unknown as Schemas["DepenseAnnulerRequest"];
-      const depense = depenses.get(id);
-      if (depense && !depense.annulation) {
-        depenses.set(id, { ...depense, annulation: { motif, par: auteur, cree_le }, enAttente });
-      }
+    const depense = annulee && depenses.get(annulee);
+    if (depense && !depense.annulation) {
+      const motif = donnees.motif as string;
+      depenses.set(depense.id, { ...depense, annulation: { motif, par: auteur, cree_le }, enAttente });
     }
   }
   return [...depenses.values()].sort((a, b) => Date.parse(b.cree_le) - Date.parse(a.cree_le));

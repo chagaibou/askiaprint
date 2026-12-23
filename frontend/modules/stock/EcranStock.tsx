@@ -1,0 +1,319 @@
+"use client";
+
+import { ChevronRight, Plus } from "lucide-react";
+import { useState } from "react";
+import { libelleOrigine } from "@/modules/depenses/donnees";
+import { usePrestations } from "@/modules/catalogue/usePrestations";
+import { api, HorsLigne } from "@/noyau/api/client";
+import { formaterDate, formaterMontant } from "@/noyau/format";
+import { useSession } from "@/noyau/session";
+import { Bouton, Carte, Statut, Titre, Vide } from "@/noyau/ui";
+import { Compositions } from "./Compositions";
+import {
+  type ArticleAffiche,
+  decrireEcart,
+  ecartComptage,
+  etatStock,
+  formaterFeuilles,
+  NATURES,
+  type Saisie,
+  type SaisieAffichee,
+} from "./donnees";
+import {
+  FormulaireAchat,
+  FormulaireAnnulation,
+  FormulaireArticle,
+  FormulaireComptage,
+  FormulaireSortie,
+} from "./Formulaires";
+import { useStock } from "./useStock";
+
+type Vue = "liste" | "nouveau" | "compositions";
+
+export function EcranStock() {
+  const { peut } = useSession();
+  const stock = useStock();
+  const prestations = usePrestations();
+  const [vue, setVue] = useState<Vue>("liste");
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  if (!stock || !prestations) return null;
+
+  const fermer = () => setVue("liste");
+  const article = stock.articles.find(({ id }) => id === ouvert);
+  if (article) {
+    return (
+      <Papier
+        key={article.id}
+        article={article}
+        saisies={stock.saisies.filter(({ article_id }) => article_id === article.id)}
+        onFermer={() => setOuvert(null)}
+      />
+    );
+  }
+  if (vue === "nouveau") return <FormulaireArticle article={null} onFermer={fermer} />;
+  const enVente = prestations.filter(({ actif }) => actif);
+  if (vue === "compositions") return <Compositions stock={stock} prestations={enVente} onFermer={fermer} />;
+
+  const aRegler = enVente.filter(({ id }) => !stock.compositions.has(id)).length;
+  return (
+    <>
+      <Titre
+        action={
+          peut("stock.gerer") && (
+            <Bouton onClick={() => setVue("nouveau")}>
+              <Plus aria-hidden className="size-5" />
+              Ajouter
+            </Bouton>
+          )
+        }
+      >
+        Stock
+      </Titre>
+      {stock.articles.length === 0 ? (
+        <Vide>
+          {peut("stock.gerer")
+            ? "Ajoute ton premier papier, par exemple « A4 80 g »."
+            : "Aucun papier pour le moment. Demande au propriétaire de les ajouter."}
+        </Vide>
+      ) : (
+        <div className="space-y-4">
+          <Carte bordABord>
+            <ul className="divide-y divide-trait">
+              {stock.articles.map((papier) => (
+                <li key={papier.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOuvert(papier.id)}
+                    className="flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left hover:bg-fond"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium wrap-anywhere">{papier.nom}</span>
+                      <span className="block text-sm">{formaterFeuilles(papier.feuilles, papier.feuilles_par_rame)}</span>
+                    </span>
+                    <EtatPapier article={papier} />
+                    <ChevronRight aria-hidden className="size-5 shrink-0 text-texte-secondaire" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Carte>
+          <Carte>
+            <h2 className="font-medium">Papier par prestation</h2>
+            <p className="text-sm text-texte-secondaire">
+              {aRegler > 0
+                ? `${aRegler} prestation${aRegler > 1 ? "s" : ""} à régler : ${aRegler > 1 ? "leurs" : "ses"} ventes ne sortent encore aucun papier.`
+                : "Chaque vente sort son papier toute seule."}
+            </p>
+            <Bouton variante="secondaire" className="mt-3" onClick={() => setVue("compositions")}>
+              {peut("stock.gerer") && aRegler > 0 ? "Régler" : "Voir"}
+            </Bouton>
+          </Carte>
+        </div>
+      )}
+    </>
+  );
+}
+
+function EtatPapier({ article }: { article: ArticleAffiche }) {
+  const etat = etatStock(article);
+  return (
+    <span className="flex shrink-0 flex-col items-end">
+      {!article.actif && <Statut ton="neutre">Rangé</Statut>}
+      {article.actif && etat === "bas" && <Statut ton="alerte">Bientôt fini</Statut>}
+      {article.actif && etat === "a_compter" && <Statut ton="attente">À compter</Statut>}
+      {article.enAttente && <Statut ton="attente">En attente</Statut>}
+    </span>
+  );
+}
+
+type Action = "acheter" | "compter" | "sortir" | "modifier";
+
+function Papier({
+  article,
+  saisies,
+  onFermer,
+}: {
+  article: ArticleAffiche;
+  saisies: SaisieAffichee[];
+  onFermer: () => void;
+}) {
+  const { peut } = useSession();
+  const [action, setAction] = useState<Action | null>(null);
+  const [aAnnuler, setAAnnuler] = useState<SaisieAffichee | null>(null);
+  const terminer = () => setAction(null);
+
+  if (action === "acheter") return <FormulaireAchat article={article} onFermer={terminer} />;
+  if (action === "compter") return <FormulaireComptage article={article} onFermer={terminer} />;
+  if (action === "sortir") return <FormulaireSortie article={article} onFermer={terminer} />;
+  if (action === "modifier") return <FormulaireArticle article={article} onFermer={terminer} />;
+  if (aAnnuler) return <FormulaireAnnulation saisie={aAnnuler} article={article} onFermer={() => setAAnnuler(null)} />;
+
+  return (
+    <>
+      <Titre
+        action={
+          <Bouton variante="secondaire" onClick={onFermer}>
+            Retour
+          </Bouton>
+        }
+      >
+        {article.nom}
+      </Titre>
+      <div className="space-y-4">
+        <Carte>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-2xl font-semibold">{formaterFeuilles(article.feuilles, article.feuilles_par_rame)}</p>
+            <EtatPapier article={article} />
+          </div>
+          <p className="text-sm text-texte-secondaire">
+            {article.compte_le ? `Compté le ${formaterDate(article.compte_le)}` : "Jamais compté"}
+          </p>
+          {article.feuilles < 0 && (
+            <p className="mt-2 text-sm">Il est sorti plus de papier que ce qui était noté. Compte-le pour repartir juste.</p>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {peut("stock.acheter") && <Bouton onClick={() => setAction("acheter")}>Noter un achat</Bouton>}
+            {peut("stock.compter") && (
+              <Bouton variante="secondaire" onClick={() => setAction("compter")}>
+                Compter
+              </Bouton>
+            )}
+            {peut("stock.sortir") && (
+              <Bouton variante="secondaire" onClick={() => setAction("sortir")}>
+                Papier gâché
+              </Bouton>
+            )}
+            {peut("stock.gerer") && (
+              <Bouton variante="secondaire" onClick={() => setAction("modifier")}>
+                Modifier
+              </Bouton>
+            )}
+          </div>
+        </Carte>
+        <Historique article={article} saisies={saisies} onAnnuler={peut("stock.annuler") ? setAAnnuler : undefined} />
+      </div>
+    </>
+  );
+}
+
+function Historique({
+  article,
+  saisies,
+  onAnnuler,
+}: {
+  article: ArticleAffiche;
+  saisies: SaisieAffichee[];
+  onAnnuler?: (saisie: SaisieAffichee) => void;
+}) {
+  const [anciennes, setAnciennes] = useState<Saisie[]>([]);
+  const [message, setMessage] = useState("");
+  const [fini, setFini] = useState(false);
+  const recentes = new Set(saisies.map(({ id }) => id));
+  const plusAnciennes = anciennes.filter(({ id }) => !recentes.has(id));
+
+  async function voirPlus() {
+    const avant = (plusAnciennes.at(-1) ?? saisies.at(-1))?.cree_le ?? new Date().toISOString();
+    setMessage("");
+    try {
+      const { data } = await api.GET("/api/v1/stock/saisies", { params: { query: { article: article.id, avant } } });
+      if (!data) return setMessage("L’historique n’a pas pu être chargé.");
+      setAnciennes([...plusAnciennes, ...data]);
+      setFini(data.length === 0);
+    } catch (erreur) {
+      if (!(erreur instanceof HorsLigne)) throw erreur;
+      setMessage("Au-delà d’un mois, l’historique se consulte avec une connexion internet.");
+    }
+  }
+
+  return (
+    <section aria-labelledby="historique" className="space-y-3">
+      <h2 id="historique" className="font-semibold">
+        Achats, sorties et comptages
+      </h2>
+      {saisies.length + plusAnciennes.length > 0 && (
+        <Carte bordABord>
+          <ul className="divide-y divide-trait">
+            {saisies.map((saisie) => (
+              <LigneSaisie key={saisie.id} saisie={saisie} article={article} enAttente={saisie.enAttente}>
+                {onAnnuler && !saisie.annulation && (
+                  <button
+                    type="button"
+                    onClick={() => onAnnuler(saisie)}
+                    className="inline-flex min-h-12 cursor-pointer items-center text-sm text-primaire underline"
+                  >
+                    Annuler
+                  </button>
+                )}
+              </LigneSaisie>
+            ))}
+            {plusAnciennes.map((saisie) => (
+              <LigneSaisie key={saisie.id} saisie={saisie} article={article} />
+            ))}
+          </ul>
+        </Carte>
+      )}
+      {message && <Vide>{message}</Vide>}
+      {fini ? (
+        <p className="text-center text-sm text-texte-secondaire">Rien de plus ancien.</p>
+      ) : (
+        <Bouton variante="secondaire" className="w-full" onClick={() => void voirPlus()}>
+          Voir plus ancien
+        </Bouton>
+      )}
+    </section>
+  );
+}
+
+function LigneSaisie({
+  saisie,
+  article,
+  enAttente,
+  children,
+}: {
+  saisie: Saisie;
+  article: ArticleAffiche;
+  enAttente?: boolean;
+  children?: React.ReactNode;
+}) {
+  const { annulation, nature, montant } = saisie;
+  const ecart = ecartComptage(saisie);
+  const signe = nature === "achat" ? "+" : nature === "comptage" ? "" : "-";
+  const barre = annulation ? "line-through" : "";
+  return (
+    <li className="p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={`font-medium ${barre}`}>{NATURES[nature]}</p>
+          <p className="text-sm text-texte-secondaire">
+            {formaterDate(saisie.cree_le)} · {saisie.par}
+          </p>
+          {montant && (
+            <p className="text-sm">
+              {formaterMontant(montant)} · {saisie.origine ? libelleOrigine(saisie.origine) : "Pas de dépense"}
+              {saisie.fournisseur && ` · ${saisie.fournisseur}`}
+            </p>
+          )}
+          {saisie.motif && <p className="text-sm wrap-anywhere">{saisie.motif}</p>}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+          <p className={`font-semibold ${barre}`}>
+            {signe}
+            {formaterFeuilles(saisie.quantite, article.feuilles_par_rame)}
+          </p>
+          {annulation && <Statut ton="alerte">Annulé</Statut>}
+          {!annulation && ecart !== null && (
+            <Statut ton={ecart === 0 ? "succes" : "alerte"}>{decrireEcart(ecart, article.feuilles_par_rame)}</Statut>
+          )}
+          {!annulation && saisie.premier && <span className="text-sm text-texte-secondaire">Stock de départ</span>}
+          {enAttente && <Statut ton="attente">En attente</Statut>}
+        </div>
+      </div>
+      {annulation && (
+        <p className="mt-1 text-sm">
+          Annulé par {annulation.par} : {annulation.motif}
+        </p>
+      )}
+      {children}
+    </li>
+  );
+}

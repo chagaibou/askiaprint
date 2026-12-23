@@ -3,7 +3,7 @@
     niveau = dernier comptage + mouvements depuis ce comptage
 
 Partir du comptage, et non de tous les mouvements, règle le cas du téléphone hors ligne : une
-vente de 16 h reçue à 20 h, après un comptage à 18 h, ne change pas le niveau (le papier
+vente de 16 h reçue à 20 h, après un comptage à 18 h, ne change pas le niveau (l'article
 manquait déjà au comptage), mais elle corrige l'écart de ce comptage.
 """
 
@@ -29,7 +29,7 @@ def dernier_comptage(article_id, boutique_id, avant=None) -> Saisie | None:
 
 
 def niveau_article(article_id, boutique_id, avant=None) -> int:
-    """Les feuilles présentes maintenant, ou juste avant un instant. Négatif : à recompter."""
+    """Les unités présentes maintenant, ou juste avant un instant. Négatif : à recompter."""
     comptage = dernier_comptage(article_id, boutique_id, avant)
     mouvements = Mouvement.objects.filter(article_id=article_id, boutique_id=boutique_id)
     if comptage is not None:
@@ -63,7 +63,7 @@ def surveiller_le_seuil(article_id, boutique_id):
 
 
 def noter_mouvement(boutique_id, article_id, quantite, source_type, source_id, **trace) -> None:
-    """Fait entrer ou sortir du papier, et l'annonce. `trace` : qui, quand, quel appareil."""
+    """Fait entrer ou sortir du stock, et l'annonce. `trace` : qui, quand, quel appareil."""
     with surveiller_le_seuil(article_id, boutique_id):
         mouvement = Mouvement.objects.create(
             boutique_id=boutique_id,

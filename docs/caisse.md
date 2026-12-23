@@ -49,7 +49,7 @@ La caisse écoute des annonces, sans que Ventes ni Dépenses sachent qu'elle exi
 
 Ces notes sont les *mouvements* (`modules/caisse/abonnes.py`). L'écart n'est jamais enregistré : il est recalculé à partir d'eux, ce qui permet à une vente en retard de le corriger.
 
-Un achat de papier passe par `depense.validee`, comme les autres dépenses. Dépenses peut rester éteint : la caisse marche sans lui. Les acomptes des commandes viendront par `paiement.recu`.
+Un achat pour le stock passe par `depense.validee`, comme les autres dépenses. Dépenses peut rester éteint : la caisse marche sans lui. Les acomptes des commandes viendront par `paiement.recu`.
 
 La caisse annonce `caisse.ouverte` et `caisse.cloturee`, pour les futures notifications et la trésorerie. L'écart de `caisse.cloturee` est celui connu à cet instant.
 

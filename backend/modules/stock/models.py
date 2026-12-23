@@ -4,15 +4,53 @@ from django.db.models import Q
 from noyau.modeles import FicheModifiable, ModeleIsole, ModeleTrace
 
 
+class Famille(models.TextChoices):
+    PAPIER = "papier", "Papier"
+    RELIURE = "reliure", "Reliure"
+    ENCRE = "encre", "Toner et encre"
+    FOURNITURE = "fourniture", "Colles et accessoires"
+
+
+class Unite(models.TextChoices):
+    """Ce que l'on consomme un par un. Toutes les quantités du module sont dans cette unité."""
+
+    FEUILLE = "feuille", "Feuille"
+    PIECE = "piece", "Pièce"
+    TUBE = "tube", "Tube"
+    POT = "pot", "Pot"
+    FLACON = "flacon", "Flacon"
+    ROULEAU = "rouleau", "Rouleau"
+    CARTOUCHE = "cartouche", "Cartouche"
+
+
+class Conditionnement(models.TextChoices):
+    """Ce que l'on achète d'un coup."""
+
+    RAME = "rame", "Rame"
+    PAQUET = "paquet", "Paquet"
+    BOITE = "boite", "Boîte"
+    CARTON = "carton", "Carton"
+    A_L_UNITE = "unite", "À l'unité"
+
+
 class Article(FicheModifiable):
-    """Un papier que l'on stocke. Toutes les quantités du module sont en feuilles."""
+    """Ce que l'on stocke : papier, plastique de reliure, anneau, colle, toner.
+
+    Le module est né avec le papier seul. Les champs « feuille » gardent leur nom, déjà connu
+    des appareils : pour une colle, lire « unité ».
+    """
 
     nom = models.CharField(max_length=120)
-    # On achète et on compte en rames, on consomme en feuilles.
+    famille = models.CharField(max_length=20, choices=Famille.choices, default=Famille.PAPIER)
+    unite = models.CharField(max_length=20, choices=Unite.choices, default=Unite.FEUILLE)
+    conditionnement = models.CharField(
+        max_length=20, choices=Conditionnement.choices, default=Conditionnement.RAME
+    )
+    # Combien d'unités dans un conditionnement : 500 feuilles par rame, 100 anneaux par boîte.
     feuilles_par_rame = models.PositiveIntegerField(default=500)
-    # En feuilles. À ce niveau ou en dessous, le papier est signalé « Bientôt fini ».
+    # En unités. À ce niveau ou en dessous, l'article est signalé « Bientôt fini ».
     seuil = models.PositiveIntegerField(null=True, blank=True)
-    # On n'efface pas un papier qui a servi : on le range.
+    # On n'efface pas un article qui a servi : on le range.
     actif = models.BooleanField(default=True)
 
     def __str__(self):
@@ -20,9 +58,9 @@ class Article(FicheModifiable):
 
 
 class Composition(FicheModifiable):
-    """Le papier que consomme une prestation. Son identifiant est celui de la prestation.
+    """Ce que consomme une prestation. Son identifiant est celui de la prestation.
 
-    Sans aucune ligne, elle dit : « cette prestation n'utilise pas de papier ».
+    Sans aucune ligne, elle dit : « cette prestation n'utilise rien du stock ».
     """
 
     prestation = models.OneToOneField(
@@ -34,7 +72,7 @@ class Composition(FicheModifiable):
 
 
 class LigneComposition(ModeleIsole):
-    """« `feuilles` feuilles pour `pour` prestations » : 1 pour 2 en recto verso."""
+    """« `feuilles` unités pour `pour` prestations » : 1 feuille pour 2 en recto verso."""
 
     composition = models.ForeignKey(Composition, on_delete=models.CASCADE, related_name="lignes")
     article = models.ForeignKey(Article, on_delete=models.PROTECT, related_name="+")
@@ -55,7 +93,7 @@ class LigneComposition(ModeleIsole):
 
 class Nature(models.TextChoices):
     ACHAT = "achat", "Achat"
-    PERTE = "perte", "Papier gâché"
+    PERTE = "perte", "Perte"
     USAGE_INTERNE = "usage_interne", "Usage interne"
     COMPTAGE = "comptage", "Comptage"
 
@@ -68,8 +106,8 @@ class Saisie(ModeleTrace):
     )
     article = models.ForeignKey(Article, on_delete=models.PROTECT, related_name="+")
     nature = models.CharField(max_length=20, choices=Nature.choices)
-    # Entrée, sortie, ou feuilles présentes pour un comptage. Le signe vient de la nature.
-    quantite = models.PositiveIntegerField("quantité en feuilles")
+    # Entrée, sortie, ou unités présentes pour un comptage. Le signe vient de la nature.
+    quantite = models.PositiveIntegerField("quantité en unités")
     motif = models.CharField(max_length=300, blank=True)
     # Pour un achat seulement.
     montant = models.PositiveBigIntegerField("montant en FCFA", null=True)
@@ -98,7 +136,7 @@ class Saisie(ModeleTrace):
         ]
 
     def __str__(self):
-        return f"{self.get_nature_display()} : {self.quantite} feuilles"
+        return f"{self.get_nature_display()} : {self.quantite}"
 
 
 class Annulation(ModeleTrace):
@@ -113,9 +151,9 @@ class Annulation(ModeleTrace):
 
 
 class Mouvement(ModeleTrace):
-    """Du papier entré (positif) ou sorti (négatif), avec ce qui l'a causé.
+    """Du stock entré (positif) ou sorti (négatif), avec ce qui l'a causé.
 
-    `cree_le` est le moment où le papier a bougé. Une annulation reprend l'heure de ce
+    `cree_le` est le moment où le stock a bougé. Une annulation reprend l'heure de ce
     qu'elle annule : l'erreur n'a jamais existé, même pour un comptage fait entre les deux.
     """
 
@@ -123,7 +161,7 @@ class Mouvement(ModeleTrace):
         "organisations.Boutique", on_delete=models.PROTECT, related_name="+"
     )
     article = models.ForeignKey(Article, on_delete=models.PROTECT, related_name="+")
-    quantite = models.BigIntegerField("quantité signée, en feuilles")
+    quantite = models.BigIntegerField("quantité signée, en unités")
     source_type = models.CharField(max_length=100)
     source_id = models.UUIDField()
     recu_le = models.DateTimeField(auto_now_add=True)
@@ -142,4 +180,4 @@ class Mouvement(ModeleTrace):
         ]
 
     def __str__(self):
-        return f"{self.quantite} feuilles ({self.source_type})"
+        return f"{self.quantite} ({self.source_type})"

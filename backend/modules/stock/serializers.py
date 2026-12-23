@@ -2,7 +2,17 @@ from rest_framework import serializers
 
 from modules.depenses.services import MONTANT_MAX, Categorie, DepenseLieeSerializer
 
-from .models import Annulation, Article, Composition, LigneComposition, Nature, Saisie
+from .models import (
+    Annulation,
+    Article,
+    Composition,
+    Conditionnement,
+    Famille,
+    LigneComposition,
+    Nature,
+    Saisie,
+    Unite,
+)
 
 # 20 000 rames de 500 : large, mais arrête une faute de frappe.
 FEUILLES_MAX = 10_000_000
@@ -11,18 +21,28 @@ FEUILLES_MAX = 10_000_000
 class NiveauSerializer(serializers.Serializer):
     boutique_id = serializers.UUIDField()
     feuilles = serializers.IntegerField()
-    # Le dernier comptage. Vide : ce papier n'a jamais été compté.
+    # Le dernier comptage. Vide : cet article n'a jamais été compté.
     compte_le = serializers.DateTimeField(allow_null=True)
 
 
 class ArticleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Article
-        fields = ["id", "nom", "feuilles_par_rame", "seuil", "actif", "version"]
+        fields = [
+            "id",
+            "nom",
+            "famille",
+            "unite",
+            "conditionnement",
+            "feuilles_par_rame",
+            "seuil",
+            "actif",
+            "version",
+        ]
 
 
 class ArticleAvecNiveauxSerializer(ArticleSerializer):
-    """La fiche gardée sur l'appareil. Une boutique absente n'a encore rien de ce papier."""
+    """La fiche gardée sur l'appareil. Une boutique absente n'a encore rien de cet article."""
 
     niveaux = NiveauSerializer(many=True)
 
@@ -33,6 +53,10 @@ class ArticleAvecNiveauxSerializer(ArticleSerializer):
 class ArticleCreerSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     nom = serializers.CharField(max_length=120)
+    # Absents des saisies d'un appareil pas encore mis à jour, qui ne connaît que le papier.
+    famille = serializers.ChoiceField(choices=Famille.choices, required=False)
+    unite = serializers.ChoiceField(choices=Unite.choices, required=False)
+    conditionnement = serializers.ChoiceField(choices=Conditionnement.choices, required=False)
     feuilles_par_rame = serializers.IntegerField(min_value=1, max_value=100_000)
     seuil = serializers.IntegerField(min_value=0, max_value=FEUILLES_MAX, allow_null=True)
     actif = serializers.BooleanField()
@@ -76,7 +100,7 @@ class CompositionDefinirSerializer(serializers.Serializer):
     def validate_lignes(self, lignes):
         articles = [ligne["article_id"] for ligne in lignes]
         if len(articles) != len(set(articles)):
-            raise serializers.ValidationError("Le même papier est cité deux fois.")
+            raise serializers.ValidationError("Le même article est cité deux fois.")
         return lignes
 
 
@@ -92,8 +116,9 @@ class SaisieSerializer(serializers.ModelSerializer):
     boutique_id = serializers.UUIDField()
     article_id = serializers.UUIDField()
     designation = serializers.CharField(source="article.nom")
+    unite = serializers.ChoiceField(source="article.unite", choices=Unite.choices)
     par = serializers.CharField(source="cree_par.nom")
-    # Pour un comptage : les feuilles attendues à cet instant. L'écart est la différence.
+    # Pour un comptage : les unités attendues à cet instant. L'écart est la différence.
     attendu = serializers.IntegerField(allow_null=True)
     # Le tout premier comptage donne le stock de départ : il n'a pas d'écart.
     premier = serializers.BooleanField()
@@ -106,6 +131,7 @@ class SaisieSerializer(serializers.ModelSerializer):
             "boutique_id",
             "article_id",
             "designation",
+            "unite",
             "nature",
             "quantite",
             "motif",
@@ -131,8 +157,8 @@ class AchatCreerSerializer(serializers.Serializer):
     depense = DepenseLieeSerializer(allow_null=True)
 
     def validate_depense(self, depense):
-        if depense and depense["categorie"] != Categorie.PAPIER:
-            raise serializers.ValidationError("Un achat de papier est une dépense de papier.")
+        if depense and depense["categorie"] not in (Categorie.PAPIER, Categorie.TONER):
+            raise serializers.ValidationError("Un achat de stock est une dépense de fournitures.")
         return depense
 
 

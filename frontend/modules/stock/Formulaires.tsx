@@ -5,14 +5,22 @@ import { type Origine, ORIGINES } from "@/modules/depenses/donnees";
 import { formaterDate, formaterMontant } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Case, Champ, ChampMontant, Choix, Titre } from "@/noyau/ui";
-import { ChampFeuilles } from "./ChampFeuilles";
+import { ChampQuantite } from "./ChampQuantite";
 import {
   type ArticleAffiche,
+  type Conditionnement,
+  CONDITIONNEMENTS,
   decrireEcart,
   ecartComptage,
-  formaterFeuilles,
+  estConditionne,
+  FAMILLES,
+  type Famille,
+  formaterQuantite,
+  majuscule,
+  type Mesure,
   NATURES,
   type SaisieAffichee,
+  UNITES,
 } from "./donnees";
 
 /** Le cadre commun : titre, champs, « Enregistrer » et « Retour ». */
@@ -66,16 +74,45 @@ export function Formulaire({
 
 const Aide = ({ children }: { children: ReactNode }) => <p className="text-sm text-texte-secondaire">{children}</p>;
 
+const enOptions = <Code extends string>(noms: Record<Code, { un: string }>) =>
+  (Object.entries(noms) as [Code, { un: string }][]).map(([code, { un }]) => ({ code, libelle: majuscule(un) }));
+const OPTIONS_UNITES = enOptions(UNITES);
+const OPTIONS_CONDITIONNEMENTS = enOptions(CONDITIONNEMENTS);
+
 export function FormulaireArticle({ article, onFermer }: { article: ArticleAffiche | null; onFermer: () => void }) {
   const { moi, ecrire } = useSession();
+  const depart = article ?? FAMILLES[0].depart;
   const [nom, setNom] = useState(article?.nom ?? "");
-  const [parRame, setParRame] = useState(article?.feuilles_par_rame ?? 500);
-  const [seuil, setSeuil] = useState<number | null>(article ? article.seuil : 1_000);
+  const [famille, setFamille] = useState<Famille>(article?.famille ?? "papier");
+  const [unite, setUnite] = useState(depart.unite);
+  const [conditionnement, setConditionnement] = useState(depart.conditionnement);
+  const [parLot, setParLot] = useState(depart.feuilles_par_rame);
+  const [seuil, setSeuil] = useState(depart.seuil);
   const [present, setPresent] = useState<number | null>(null);
   const [actif, setActif] = useState(article?.actif ?? true);
+  const enLots = conditionnement !== "unite";
+  const mesure: Mesure = { unite, conditionnement, feuilles_par_rame: enLots ? parLot : 1 };
+  // Les quantités se relisent de zéro quand la façon de compter change.
+  const cle = Object.values(mesure).join("/");
+
+  function changerFamille(suivante: Famille) {
+    setFamille(suivante);
+    if (article) return;
+    // Un nouvel article prend la façon de compter la plus courante de sa famille.
+    const habitude = FAMILLES.find(({ code }) => code === suivante)!.depart;
+    setUnite(habitude.unite);
+    changerMesure(habitude.conditionnement, habitude.feuilles_par_rame);
+    setSeuil(habitude.seuil);
+  }
+
+  function changerMesure(suivant: Conditionnement, par: number) {
+    setConditionnement(suivant);
+    setParLot(par);
+    setPresent(null);
+  }
 
   async function enregistrer() {
-    const saisie = { nom: nom.trim(), feuilles_par_rame: parRame, seuil, actif };
+    const saisie = { nom: nom.trim(), famille, ...mesure, seuil, actif };
     if (article) {
       await ecrire("article.modifier", { id: article.id, version: article.version, ...saisie });
       return;
@@ -95,42 +132,68 @@ export function FormulaireArticle({ article, onFermer }: { article: ArticleAffic
 
   return (
     <Formulaire
-      titre={article ? "Modifier le papier" : "Nouveau papier"}
-      complet={nom.trim() !== "" && parRame > 0}
+      titre={article ? "Modifier l’article" : "Nouvel article"}
+      complet={nom.trim() !== "" && mesure.feuilles_par_rame > 0}
       onEnregistrer={enregistrer}
       onFermer={onFermer}
     >
+      <Choix libelle="Famille" options={FAMILLES} valeur={famille} onValeur={changerFamille} className="grid-cols-2" />
       <Champ
         libelle="Nom"
         value={nom}
         onChange={(event) => setNom(event.target.value)}
         maxLength={120}
-        placeholder="A4 80 g"
+        placeholder={EXEMPLES[famille]}
         required
         autoFocus
       />
-      <Champ
-        libelle="Feuilles dans une rame"
-        inputMode="numeric"
-        value={parRame || ""}
-        onChange={(event) => {
-          const nombre = Number(event.target.value.replace(/\D/g, ""));
-          if (nombre <= 100_000) setParRame(nombre);
-        }}
-        required
-      />
-      {parRame > 0 && (
+      <div>
+        <p className="mb-1 text-sm font-medium">On l’utilise par</p>
+        <Choix
+          libelle="On l’utilise par"
+          options={OPTIONS_UNITES}
+          valeur={unite}
+          onValeur={(suivante) => {
+            setUnite(suivante);
+            setPresent(null);
+          }}
+          className="grid-cols-3 sm:grid-cols-4"
+        />
+      </div>
+      <div>
+        <p className="mb-1 text-sm font-medium">On l’achète par</p>
+        <Choix
+          libelle="On l’achète par"
+          options={OPTIONS_CONDITIONNEMENTS}
+          valeur={conditionnement}
+          onValeur={(suivant) => changerMesure(suivant, parLot > 1 ? parLot : 100)}
+          className="grid-cols-3 sm:grid-cols-5"
+        />
+      </div>
+      {enLots && (
+        <Champ
+          libelle={`${majuscule(UNITES[unite].plusieurs)} par ${CONDITIONNEMENTS[conditionnement].un}`}
+          inputMode="numeric"
+          value={parLot || ""}
+          onChange={(event) => {
+            const nombre = Number(event.target.value.replace(/\D/g, ""));
+            if (nombre <= 100_000) changerMesure(conditionnement, nombre);
+          }}
+          required
+        />
+      )}
+      {mesure.feuilles_par_rame > 0 && (
         <>
           {!article && (
             <>
-              <ChampFeuilles key={`present-${parRame}`} legende="Papier présent maintenant" parRame={parRame} onValeur={setPresent} />
-              <Aide>Compte aussi la rame ouverte. Tu peux laisser vide et compter plus tard.</Aide>
+              <ChampQuantite key={`present-${cle}`} legende="Présent maintenant" mesure={mesure} onValeur={setPresent} />
+              <Aide>Compte aussi ce qui est entamé. Tu peux laisser vide et compter plus tard.</Aide>
             </>
           )}
-          <ChampFeuilles
-            key={`seuil-${parRame}`}
-            legende="Me prévenir quand il reste"
-            parRame={parRame}
+          <ChampQuantite
+            key={`seuil-${cle}-${famille}`}
+            legende="Me prévenir quand il reste (facultatif)"
+            mesure={mesure}
             depart={seuil}
             onValeur={setSeuil}
           />
@@ -143,12 +206,19 @@ export function FormulaireArticle({ article, onFermer }: { article: ArticleAffic
   );
 }
 
+const EXEMPLES: Record<Famille, string> = {
+  papier: "A4 80 g",
+  reliure: "Anneau 10 mm",
+  encre: "Toner noir",
+  fourniture: "Colle blanche",
+};
+
 type Paiement = Origine | "aucune";
 const PAIEMENTS: { code: Paiement; libelle: string }[] = [...ORIGINES, { code: "aucune", libelle: "Pas de dépense" }];
 const AIDES: Partial<Record<Paiement, string>> = {
   hors_caisse: "Une dépense est notée, mais la caisse ne bouge pas : le propriétaire a payé de sa poche, par exemple.",
   aucune:
-    "Seul le papier est noté. C’est le bon choix si l’achat est déjà dans « Dépenses », ou s’il sera payé plus tard. Le jour du paiement, note-le dans « Dépenses ».",
+    "Seul le stock est noté. C’est le bon choix si l’achat est déjà dans « Dépenses », ou s’il sera payé plus tard. Le jour du paiement, note-le dans « Dépenses ».",
 };
 
 export function FormulaireAchat({ article, onFermer }: { article: ArticleAffiche; onFermer: () => void }) {
@@ -157,7 +227,6 @@ export function FormulaireAchat({ article, onFermer }: { article: ArticleAffiche
   const [montant, setMontant] = useState<number | null>(null);
   const [fournisseur, setFournisseur] = useState("");
   const [paiement, setPaiement] = useState<Paiement>("especes");
-  const parRame = article.feuilles_par_rame;
 
   return (
     <Formulaire
@@ -177,17 +246,21 @@ export function FormulaireAchat({ article, onFermer }: { article: ArticleAffiche
               ? null
               : {
                   id: crypto.randomUUID(),
-                  categorie: "papier",
+                  // Les autres fournitures partagent la catégorie « Papier et fournitures ».
+                  categorie: article.famille === "encre" ? "toner" : "papier",
                   origine: paiement,
-                  description: `${article.nom}, ${formaterFeuilles(quantite ?? 0, parRame)}`,
+                  description: `${article.nom}, ${formaterQuantite(quantite ?? 0, article)}`,
                 },
         })
       }
     >
-      <ChampFeuilles legende="Quantité reçue" parRame={parRame} onValeur={setQuantite} autoFocus />
+      <ChampQuantite legende="Quantité reçue" mesure={article} onValeur={setQuantite} autoFocus />
       <ChampMontant libelle="Prix total, en FCFA" valeur={montant} onValeur={setMontant} required />
       {quantite && montant ? (
-        <Aide>Soit {formaterMontant(Math.round((montant * parRame) / quantite))} la rame.</Aide>
+        <Aide>
+          Soit {formaterMontant(Math.round((montant * article.feuilles_par_rame) / quantite))} par{" "}
+          {estConditionne(article) ? CONDITIONNEMENTS[article.conditionnement].un : UNITES[article.unite].un}.
+        </Aide>
       ) : null}
       <Champ
         libelle="Fournisseur (facultatif)"
@@ -242,25 +315,33 @@ export function FormulaireSortie({ article, onFermer }: { article: ArticleAffich
       }
     >
       <Choix libelle="Type de sortie" options={SORTIES} valeur={nature} onValeur={setNature} className="grid-cols-2" />
-      <ChampFeuilles legende="Quantité sortie" parRame={article.feuilles_par_rame} onValeur={setQuantite} autoFocus />
+      <ChampQuantite legende="Quantité sortie" mesure={article} onValeur={setQuantite} autoFocus />
       <Champ
         libelle="Précision (facultatif)"
         value={motif}
         onChange={(event) => setMotif(event.target.value)}
         maxLength={300}
-        placeholder={nature === "perte" ? "Bourrage de la machine" : "Affiches de la boutique"}
+        placeholder={nature === "perte" ? "Abîmé, raté, périmé" : "Travail pour la boutique"}
       />
-      <Aide>Le papier des ventes sort tout seul. Note ici seulement le reste.</Aide>
+      <Aide>Ce que les ventes consomment sort tout seul. Note ici seulement le reste.</Aide>
     </Formulaire>
   );
 }
 
-export function FormulaireComptage({ article, onFermer }: { article: ArticleAffiche; onFermer: () => void }) {
+export function FormulaireComptage({
+  article,
+  suivi,
+  onFermer,
+}: {
+  article: ArticleAffiche;
+  /** Une prestation le consomme : une baisse inexpliquée est un manque. */
+  suivi: boolean;
+  onFermer: () => void;
+}) {
   const { moi, ecrire } = useSession();
   const [quantite, setQuantite] = useState<number | null>(null);
   const [motif, setMotif] = useState("");
   const [compare, setCompare] = useState(false);
-  const parRame = article.feuilles_par_rame;
   const premier = !article.compte_le;
   const ecart = (quantite ?? 0) - article.feuilles;
 
@@ -277,8 +358,8 @@ export function FormulaireComptage({ article, onFermer }: { article: ArticleAffi
             }}
             className="space-y-4"
           >
-            <ChampFeuilles legende="Papier présent" parRame={parRame} depart={quantite} onValeur={setQuantite} autoFocus />
-            <Aide>Compte les rames fermées, puis la rame ouverte et le papier resté dans les machines.</Aide>
+            <ChampQuantite legende="Quantité présente" mesure={article} depart={quantite} onValeur={setQuantite} autoFocus />
+            <Aide>Compte ce qui est fermé, puis ce qui est entamé ou resté dans les machines.</Aide>
             <div className="flex flex-wrap gap-2">
               <Bouton type="submit" disabled={quantite === null}>
                 Comparer
@@ -311,20 +392,20 @@ export function FormulaireComptage({ article, onFermer }: { article: ArticleAffi
     >
       {premier ? (
         <>
-          <ChampFeuilles legende="Papier présent" parRame={parRame} onValeur={setQuantite} autoFocus />
-          <Aide>C’est le premier comptage de ce papier : il donne le stock de départ.</Aide>
+          <ChampQuantite legende="Quantité présente" mesure={article} onValeur={setQuantite} autoFocus />
+          <Aide>C’est le premier comptage de cet article : il donne le stock de départ.</Aide>
         </>
       ) : (
         <>
-          <p className={`text-2xl font-semibold ${ecart < 0 ? "text-alerte" : ""}`}>{decrireEcart(ecart, parRame)}</p>
+          <p className={`text-2xl font-semibold ${ecart < 0 && suivi ? "text-alerte" : ""}`}>{decrireEcart(ecart, article, suivi)}</p>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <dt className="text-texte-secondaire">Compté</dt>
-              <dd className="font-medium">{formaterFeuilles(quantite ?? 0, parRame)}</dd>
+              <dd className="font-medium">{formaterQuantite(quantite ?? 0, article)}</dd>
             </div>
             <div>
-              <dt className="text-texte-secondaire">Attendu</dt>
-              <dd className="font-medium">{formaterFeuilles(article.feuilles, parRame)}</dd>
+              <dt className="text-texte-secondaire">{suivi ? "Attendu" : "Avant"}</dt>
+              <dd className="font-medium">{formaterQuantite(article.feuilles, article)}</dd>
             </div>
           </dl>
           {ecart !== 0 && (
@@ -369,7 +450,7 @@ export function FormulaireAnnulation({
       onEnregistrer={() => ecrire("stock.annuler", { id: saisie.id, motif: motif.trim() })}
     >
       <p className="text-2xl font-semibold">
-        {NATURES[saisie.nature]} : {formaterFeuilles(saisie.quantite, article.feuilles_par_rame)}
+        {NATURES[saisie.nature]} : {formaterQuantite(saisie.quantite, article)}
       </p>
       <Aide>
         {article.nom} · {formaterDate(saisie.cree_le)}

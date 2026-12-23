@@ -18,4 +18,5 @@ export async function ajouterPrestation(page: Page, nom: string, prix: string) {
   await page.getByLabel("Prix à l’unité, en FCFA").fill(prix);
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("button", { name: nom })).toBeVisible();
+  await expect(page.getByRole("button", { name: nom })).not.toContainText("En attente");
 }

@@ -59,7 +59,8 @@ test("la vente d'un téléphone hors ligne corrige une caisse déjà clôturée"
   await ajouterPrestation(page, copie, "700");
   await page.getByRole("link", { name: "Caisse", exact: true }).click();
   await ouvrirLaCaisse(page, "5000");
-  await expect(page.getByRole("status")).toHaveText("À jour");
+  // L'ouverture est arrivée au serveur : l'autre appareil la recevra.
+  await expect(page.getByText("Ouverte", { exact: true })).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
 
   // Ce téléphone perd le réseau et vend ; l'argent est dans le tiroir.
@@ -79,7 +80,10 @@ test("la vente d'un téléphone hors ligne corrige une caisse déjà clôturée"
   await expect(autre.getByText(/700\sFCFA en trop/)).toBeVisible();
   await autre.getByLabel("Pourquoi cet écart").fill(`Je ne sais pas ${suffixe}`);
   await autre.getByRole("button", { name: "Clôturer", exact: true }).click();
-  await expect(autre.getByRole("status")).toHaveText("À jour");
+  // La clôture doit arriver au serveur avant la vente : « À jour » peut dater d'avant le clic.
+  const cloture = autre.getByRole("listitem").filter({ hasText: `Je ne sais pas ${suffixe}` });
+  await expect(cloture).toBeVisible();
+  await expect(cloture).not.toContainText("En attente");
 
   await context.setOffline(false);
   await expect(page.getByRole("status")).toHaveText("À jour");

@@ -34,6 +34,7 @@ export const CATALOGUE: ManifesteModule = {
     champs: {
       nom: "Nom",
       prix_unitaire: { libelle: "Prix", ecrire: (valeur) => formaterMontant(Number(valeur)) },
+      prix_minimum: { libelle: "Prix minimum", ecrire: (valeur) => formaterMontant(Number(valeur)) },
       favori: { libelle: "Favori", ecrire: ouiNon },
       actif: { libelle: "En vente", ecrire: ouiNon },
     },

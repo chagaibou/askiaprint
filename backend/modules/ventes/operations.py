@@ -12,7 +12,9 @@ def creer(donnees: dict) -> Resultat:
     """Enregistre une vente déjà payée.
 
     Le client est parti avec ses copies : un tarif changé ou une prestation retirée depuis
-    ne justifie pas un refus. On garde le prix payé, et le tarif du serveur à côté.
+    ne justifie pas un refus. On garde le prix payé, et le tarif du serveur à côté. De même
+    pour un prix sous le minimum : l'écran du vendeur le bloque, et si un appareil avait un
+    ancien minimum, la vente est enregistrée et signalée au propriétaire.
     """
     if Vente.objects.filter(id=donnees["id"]).exists():
         raise RefusOperation("Cette vente existe déjà.")
@@ -39,6 +41,7 @@ def creer(donnees: dict) -> Resultat:
             quantite=ligne["quantite"],
             prix_unitaire=ligne["prix_unitaire"],
             prix_catalogue=prestation["prix_unitaire"],
+            prix_minimum=prestation["prix_minimum"],
             montant=ligne["quantite"] * ligne["prix_unitaire"],
         )
     apres = VenteSerializer(vente).data

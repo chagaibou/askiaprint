@@ -4,7 +4,7 @@ import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 import { projeterFiches } from "@/noyau/local/projection";
 
 export type Prestation = Schemas["Prestation"];
-export type SaisiePrestation = Pick<Prestation, "nom" | "prix_unitaire" | "favori" | "actif">;
+export type SaisiePrestation = Pick<Prestation, "nom" | "prix_unitaire" | "prix_minimum" | "favori" | "actif">;
 export type PrestationAffichee = Prestation & { enAttente: boolean };
 
 /** En vente d'abord, puis les favoris, puis par nom. */

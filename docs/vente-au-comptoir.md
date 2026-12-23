@@ -15,7 +15,9 @@ Espèces est choisi d'avance. Pour Orange Money ou Moov Money, il y a une touche
 | Action | Propriétaire | Gérant | Opérateur |
 | --- | --- | --- | --- |
 | Voir les tarifs | oui | oui | oui |
-| Ajouter une prestation, changer un prix | oui | non | non |
+| Ajouter une prestation, changer son tarif | oui | non | non |
+| Changer le prix pour une vente | oui | oui | non |
+| Vendre sous le prix minimum | oui | non | non |
 | Encaisser, voir les ventes | oui | oui | non |
 | Annuler une vente, avec un motif | oui | oui | non |
 
@@ -25,7 +27,9 @@ Ces règles sont dans les fichiers `manifeste.py` des deux modules : une ligne �
 
 - **Une vente ne se modifie pas et ne s'efface pas.** PostgreSQL le refuse. On l'annule : elle reste visible, barrée, avec le nom et le motif.
 - **Le prix payé est recopié dans la vente.** Changer un tarif ne change pas les ventes passées.
-- **Un prix différent se voit.** Si le tarif a changé pendant qu'un téléphone était hors ligne, la vente est acceptée au prix payé, et l'écran montre les deux prix.
+- **Le tarif est un prix de départ.** Le vendeur le change en touchant « Prix » : 15 FCFA la photocopie pour une grosse quantité, par exemple. Le tarif du catalogue ne bouge pas.
+- **Une prestation peut avoir un prix minimum.** En dessous, le bouton « Encaisser » du gérant est bloqué. Le serveur, lui, ne refuse pas une vente déjà payée : si un téléphone hors ligne avait un ancien minimum, elle est enregistrée et signalée « Sous le minimum ».
+- **Un prix différent se voit.** « Ventes » et le journal montrent les deux prix, et la journée affiche l'écart total avec les tarifs. Un tarif changé pendant qu'un téléphone était hors ligne apparaît de la même façon.
 - **Une semaine de ventes reste sur l'appareil.** Au-delà, l'écran les demande au serveur. On ne peut annuler depuis l'écran qu'une vente de la semaine.
 
 ## Ce que la caisse et le stock reçoivent
@@ -38,4 +42,5 @@ Une vente au comptoir est payée tout de suite, donc son paiement voyage dans `v
 
 - Le reçu et son numéro : la règle attend l'avis d'un comptable malien.
 - La TVA : la colonne `taux_tva` existe et vaut zéro.
-- Les prix par palier de quantité et les remises.
+- Les prix par palier de quantité automatiques.
+- L'accord du propriétaire à distance pour un prix sous le minimum : il doit faire la vente avec son compte.

@@ -5,13 +5,15 @@ from noyau.synchronisation.services import RefusOperation
 from .models import Prestation
 from .serializers import PrestationSerializer
 
-CHAMPS = ("nom", "prix_unitaire", "favori", "actif")
+CHAMPS = ("nom", "prix_unitaire", "prix_minimum", "favori", "actif")
 
 
 def creer(donnees: dict) -> Resultat:
     if Prestation.objects.filter(id=donnees["id"]).exists():
         raise RefusOperation("Cette prestation existe déjà.")
-    prestation = Prestation.objects.create(id=donnees["id"], **{c: donnees[c] for c in CHAMPS})
+    prestation = Prestation.objects.create(
+        id=donnees["id"], **{c: donnees[c] for c in CHAMPS if c in donnees}
+    )
     apres = PrestationSerializer(prestation).data
     publier("prestation.creee", apres)
     return Resultat("prestation", prestation.id, None, apres)
@@ -25,7 +27,8 @@ def modifier(donnees: dict) -> Resultat:
         raise RefusOperation("Ce tarif a été modifié entre-temps par quelqu'un d'autre.")
     avant = PrestationSerializer(prestation).data
     for champ in CHAMPS:
-        setattr(prestation, champ, donnees[champ])
+        if champ in donnees:
+            setattr(prestation, champ, donnees[champ])
     prestation.version += 1
     prestation.save()
     apres = PrestationSerializer(prestation).data

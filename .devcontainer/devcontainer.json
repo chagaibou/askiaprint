@@ -1,0 +1,11 @@
+{
+  // GitHub Codespaces : essayer AskiaPrint dans le navigateur, sans rien installer.
+  "name": "AskiaPrint",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "containerEnv": { "COMPOSE_FILE": "compose.yaml:compose.ci.yaml" },
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "AskiaPrint" } },
+  // À chaque ouverture, dans un terminal visible : le premier démarrage prend quelques minutes.
+  "postAttachCommand": "bash .devcontainer/demarrer.sh"
+}

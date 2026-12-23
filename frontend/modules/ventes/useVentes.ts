@@ -19,7 +19,7 @@ export function useVentesDuJour(jour: string) {
           await base.fiches.where("jeu").equals("ventes").toArray(),
           operations,
           moi.nom,
-          new Map(prestations.map(({ id, nom }) => [id, nom])),
+          new Map(prestations.map((prestation) => [prestation.id, prestation])),
         );
         return ventes.filter((vente) => jourDe(vente.cree_le) === jour);
       }),

@@ -44,9 +44,11 @@ class Ligne(ModeleIsole):
     quantite = models.PositiveIntegerField()
     # Le prix payé par le client, tel que l'appareil l'affichait.
     prix_unitaire = models.PositiveIntegerField()
-    # Le tarif du serveur à la réception. Différent, il signale un prix changé entre-temps
-    # ou une saisie à vérifier.
+    # Le tarif du serveur à la réception. Différent, il signale un prix changé par le vendeur,
+    # ou un tarif modifié pendant que l'appareil était hors ligne.
     prix_catalogue = models.PositiveIntegerField()
+    # Le minimum du catalogue ce jour-là, s'il y en a un.
+    prix_minimum = models.PositiveIntegerField(null=True)
     # En pourcentage. Toujours zéro tant que la règle de TVA n'est pas décidée.
     taux_tva = models.PositiveSmallIntegerField(default=0)
     montant = models.PositiveBigIntegerField()

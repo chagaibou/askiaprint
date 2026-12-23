@@ -9,6 +9,12 @@ Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients
 - [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
+## Essayer AskiaPrint sans rien installer
+
+[Ouvrir dans GitHub Codespaces](https://codespaces.new/chagaibou/askiaprint), puis « Create codespace ». Au bout de quelques minutes, le terminal affiche l'adresse et le compte de test. Le mode hors ligne y fonctionne.
+
+GitHub offre un nombre d'heures par mois. Arrêter le codespace après l'essai sur <https://github.com/codespaces> ; les données restent jusqu'à sa suppression.
+
 ## Lancer AskiaPrint sur son ordinateur
 
 Il faut seulement [Docker Desktop](https://www.docker.com/products/docker-desktop/).

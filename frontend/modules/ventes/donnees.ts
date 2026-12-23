@@ -1,5 +1,5 @@
 import type { Schemas } from "@/noyau/api/client";
-import { jourDe } from "@/noyau/format";
+import { formaterMontant, jourDe } from "@/noyau/format";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
 export type Vente = Schemas["Vente"];
@@ -22,13 +22,23 @@ interface LigneChiffree {
 export const calculerTotal = (lignes: LigneChiffree[]) =>
   lignes.reduce((total, { quantite, prix_unitaire }) => total + quantite * prix_unitaire, 0);
 
-export const QUANTITE_MAX = 999_999;
+/** Faux sans minimum, ou si l'appareil ne le connaît pas encore. */
+export const estSousMinimum = (ligne: { prix_unitaire: number; prix_minimum?: number | null }) =>
+  ligne.prix_minimum != null && ligne.prix_unitaire < ligne.prix_minimum;
 
-/** Ajoute des chiffres à une quantité. `remplacer` : la première touche efface la valeur proposée. */
-export function saisirChiffres(quantite: number, chiffres: string, remplacer: boolean): number {
-  const suivante = Number(`${remplacer ? "" : quantite}${chiffres}`);
-  return suivante <= QUANTITE_MAX ? suivante : quantite;
+/** Les plus grandes valeurs acceptées par le serveur. */
+export const MAXIMUMS = { quantite: 999_999, prix_unitaire: 100_000_000 };
+
+/** Ajoute des chiffres à un nombre. `remplacer` : la première touche efface la valeur proposée. */
+export function saisirChiffres(valeur: number, chiffres: string, remplacer: boolean, maximum: number): number {
+  const suivante = Number(`${remplacer ? "" : valeur}${chiffres}`);
+  return suivante <= maximum ? suivante : valeur;
 }
+
+type LigneVendue = Vente["lignes"][number];
+
+/** Le prix a été changé à la vente, ou le tarif a changé pendant que l'appareil était hors ligne. */
+export const aPrixChange = (ligne: LigneVendue) => ligne.prix_unitaire !== ligne.prix_catalogue;
 
 /** Aujourd'hui et les six jours d'avant sont sur l'appareil (voir `services.py` côté serveur). */
 const JOURS_SUR_L_APPAREIL = 7;
@@ -47,7 +57,7 @@ export function projeterVentes(
   fiches: FicheLocale[],
   operations: OperationLocale[],
   auteur: string,
-  nomsDesPrestations: Map<string, string>,
+  prestations: Map<string, { nom: string; prix_unitaire: number; prix_minimum?: number | null }>,
 ): VenteAffichee[] {
   const ventes = new Map<string, VenteAffichee>(
     fiches.map((fiche) => [fiche.id, { ...(fiche.donnees as unknown as Vente), enAttente: false }]),
@@ -66,8 +76,9 @@ export function projeterVentes(
         total: calculerTotal(saisie.lignes),
         lignes: saisie.lignes.map((ligne) => ({
           ...ligne,
-          designation: nomsDesPrestations.get(ligne.prestation_id) ?? "Prestation",
-          prix_catalogue: ligne.prix_unitaire,
+          designation: prestations.get(ligne.prestation_id)?.nom ?? "Prestation",
+          prix_catalogue: prestations.get(ligne.prestation_id)?.prix_unitaire ?? ligne.prix_unitaire,
+          prix_minimum: prestations.get(ligne.prestation_id)?.prix_minimum ?? null,
           taux_tva: 0,
           montant: ligne.quantite * ligne.prix_unitaire,
         })),
@@ -94,9 +105,17 @@ export function resumer(ventes: Vente[]) {
     total: additionner(valides),
     nombre: valides.length,
     annulees: ventes.length - valides.length,
+    prixChanges: valides.filter((vente) => vente.lignes.some(aPrixChange)).length,
+    // Négatif : on a vendu moins cher que les tarifs.
+    ecartTarifs: valides
+      .flatMap((vente) => vente.lignes)
+      .reduce((ecart, ligne) => ecart + ligne.quantite * (ligne.prix_unitaire - ligne.prix_catalogue), 0),
     parMode: MODES.map((mode) => ({
       ...mode,
       total: additionner(valides.filter((vente) => vente.mode_paiement === mode.code)),
     })),
   };
 }
+
+/** « -400 FCFA » ou « +400 FCFA » par rapport aux tarifs. */
+export const formaterEcart = (ecart: number) => `${ecart > 0 ? "+" : ""}${formaterMontant(ecart)}`;

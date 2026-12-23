@@ -1,0 +1,24 @@
+# Production : seul Caddy est visible depuis internet.
+x-site: &site
+  ALLOWED_HOSTS: ${DOMAINE:?Indiquer DOMAINE dans .env},localhost
+  CSRF_TRUSTED_ORIGINS: https://${DOMAINE}
+
+services:
+  backend:
+    environment: *site
+  worker:
+    environment: *site
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAINE: ${DOMAINE}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - donnees_caddy:/data
+    depends_on: [backend, frontend]
+    restart: unless-stopped
+
+volumes:
+  donnees_caddy:

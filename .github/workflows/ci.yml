@@ -1,0 +1,75 @@
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: askiaprint, POSTGRES_PASSWORD: askiaprint, POSTGRES_DB: askiaprint }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U askiaprint" --health-interval 3s --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: tests.settings
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv==0.11.32
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Sens des dépendances entre modules
+        run: uv run lint-imports
+      - name: Migrations à jour
+        run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run pytest
+      - name: Description de l'API à jour
+        run: |
+          uv run python manage.py spectacular --validate --fail-on-warn --file openapi.yaml
+          git diff --exit-code openapi.yaml
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - name: Client de l'API à jour
+        run: npm run api && git diff --exit-code noyau/api/schema.d.ts
+      - run: npm run lint
+      - run: npm run types
+      - run: npm test
+
+  bout-en-bout:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: compose.yaml:compose.ci.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait frontend worker
+      - run: docker compose exec -T -e MOT_DE_PASSE=encre-cyan-42 backend python manage.py creer_imprimerie Test --identifiant demo --proprietaire Demo
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: frontend
+      - run: npm run e2e -- --trace off
+        working-directory: frontend
+      - if: failure()
+        run: docker compose logs

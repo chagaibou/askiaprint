@@ -1,0 +1,22 @@
+from django.db import transaction
+
+from noyau.registre import Module, registre
+
+from .models import ModuleActif
+
+
+def modules_actifs() -> list[Module]:
+    """Les modules allumés pour l'imprimerie en cours, noyau compris."""
+    codes = set(ModuleActif.objects.values_list("code", flat=True))
+    return [m for m in registre.modules() if m.niveau == 0 or m.code in codes]
+
+
+@transaction.atomic
+def activer_module(code: str) -> None:
+    """Allume un module et ceux dont il dépend."""
+    module = registre.module(code)
+    if module is None:
+        raise ValueError(f"Le module « {code} » n'existe pas.")
+    for dependance in module.dependances:
+        activer_module(dependance)
+    ModuleActif.objects.get_or_create(code=code)

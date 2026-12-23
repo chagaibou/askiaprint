@@ -10,12 +10,20 @@ from .niveaux import noter_mouvement, surveiller_le_seuil
 from .serializers import ArticleSerializer, CompositionSerializer
 from .services import decrire_saisie
 
-CHAMPS_ARTICLE = ("nom", "feuilles_par_rame", "seuil", "actif")
+CHAMPS_ARTICLE = (
+    "nom",
+    "famille",
+    "unite",
+    "conditionnement",
+    "feuilles_par_rame",
+    "seuil",
+    "actif",
+)
 
 
 def creer_article(donnees: dict) -> Resultat:
     if Article.objects.filter(id=donnees["id"]).exists():
-        raise RefusOperation("Ce papier existe déjà.")
+        raise RefusOperation("Cet article existe déjà.")
     article = Article.objects.create(**donnees)
     return Resultat("article", article.id, None, ArticleSerializer(article).data)
 
@@ -23,25 +31,26 @@ def creer_article(donnees: dict) -> Resultat:
 def modifier_article(donnees: dict) -> Resultat:
     article = Article.objects.select_for_update().filter(id=donnees["id"]).first()
     if article is None:
-        raise RefusOperation("Ce papier n'existe pas.")
+        raise RefusOperation("Cet article n'existe pas.")
     if article.version != donnees["version"]:
-        raise RefusOperation("Ce papier a été modifié entre-temps par quelqu'un d'autre.")
+        raise RefusOperation("Cet article a été modifié entre-temps par quelqu'un d'autre.")
     avant = ArticleSerializer(article).data
     for champ in CHAMPS_ARTICLE:
-        setattr(article, champ, donnees[champ])
+        if champ in donnees:
+            setattr(article, champ, donnees[champ])
     article.version += 1
     article.save()
     return Resultat("article", article.id, avant, ArticleSerializer(article).data)
 
 
 def definir_composition(donnees: dict) -> Resultat:
-    """Dit quel papier consomme une prestation. Les ventes déjà faites ne changent pas."""
+    """Dit ce que consomme une prestation. Les ventes déjà faites ne changent pas."""
     prestation = obtenir_prestations([donnees["id"]]).get(donnees["id"])
     if prestation is None:
         raise RefusOperation("Cette prestation n'existe pas dans le catalogue.")
     articles = {ligne["article_id"] for ligne in donnees["lignes"]}
     if Article.objects.filter(id__in=articles).count() != len(articles):
-        raise RefusOperation("Un de ces papiers n'existe pas.")
+        raise RefusOperation("Un de ces articles n'existe pas.")
 
     composition = Composition.objects.select_for_update().filter(id=donnees["id"]).first()
     if (composition.version if composition else 0) != donnees["version"]:
@@ -67,11 +76,11 @@ def _verifier(donnees: dict) -> None:
     if not boutique_existe(donnees["boutique_id"]):
         raise RefusOperation("Cette boutique n'existe pas.")
     if not Article.objects.filter(id=donnees["article_id"]).exists():
-        raise RefusOperation("Ce papier n'existe pas.")
+        raise RefusOperation("Cet article n'existe pas.")
 
 
 def acheter(donnees: dict) -> Resultat:
-    """Fait entrer le papier et, si l'argent sort maintenant, note la dépense qui va avec.
+    """Fait entrer l'article et, si l'argent sort maintenant, note la dépense qui va avec.
 
     Une seule saisie pour les deux : le même achat n'est donc pas compté deux fois.
     """
@@ -92,7 +101,7 @@ def acheter(donnees: dict) -> Resultat:
 
 
 def sortir(donnees: dict) -> Resultat:
-    """Du papier gâché, ou utilisé pour l'imprimerie elle-même."""
+    """Une perte, ou un usage pour l'imprimerie elle-même."""
     _verifier(donnees)
     saisie = Saisie.objects.create(**donnees)
     noter_mouvement(

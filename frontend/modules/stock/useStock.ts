@@ -2,7 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSession } from "@/noyau/session";
 import { projeterStock } from "./donnees";
 
-/** Les papiers, leur niveau et les saisies du dernier mois, disponibles sans internet. */
+/** Les articles, leur niveau et les saisies du dernier mois, disponibles sans internet. */
 export function useStock() {
   const { base, moi } = useSession();
   const boutique = moi.boutiques[0].id;

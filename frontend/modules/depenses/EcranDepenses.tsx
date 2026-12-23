@@ -203,7 +203,7 @@ function LigneDepense({
           Annulée par {annulation.par} : {annulation.motif}
         </p>
       ) : depense.source_type ? (
-        // Annulée seule, l'argent reviendrait et le papier resterait dans le stock.
+        // Annulée seule, l'argent reviendrait et l’article resterait dans le stock.
         <p className="mt-1 text-sm text-texte-secondaire">Pour l’annuler, annule l’achat dans « Stock ».</p>
       ) : (
         onAnnuler && (
@@ -280,13 +280,13 @@ function FormulaireDepense({ onFermer }: { onFermer: () => void }) {
               />
             </div>
           )}
-          {choisie === "papier" && peut("stock.acheter") && (
+          {(choisie === "papier" || choisie === "toner") && peut("stock.acheter") && (
             <p className="rounded-lg border border-attente p-3 text-sm">
-              Du papier pour les machines ? Note plutôt l’achat dans{" "}
+              Papier, toner, plastiques, colle… ? Note plutôt l’achat dans{" "}
               <Link href="/stock" className="text-primaire underline">
                 Stock
               </Link>{" "}
-              : le papier entre dans le stock et la dépense s’écrit toute seule. Ne la note pas ici aussi.
+              : il entre dans le stock et la dépense s’écrit toute seule. Ne la note pas ici aussi.
             </p>
           )}
           <Champ

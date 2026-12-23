@@ -288,7 +288,7 @@ def test_modifier_un_papier(askia, copie):
         ({"quantite": 0}, "quantite"),
         ({"montant": 0}, "montant"),
         ({"boutique_id": str(uuid.uuid4())}, "boutique n'existe pas"),
-        ({"article_id": str(uuid.uuid4())}, "papier n'existe pas"),
+        ({"article_id": str(uuid.uuid4())}, "article n'existe pas"),
     ],
 )
 def test_achats_refuses(askia, copie, champs, motif):
@@ -365,3 +365,58 @@ def test_rien_ne_s_efface(askia, copie):
         for modele in (Saisie, Annulation, Mouvement):
             with pytest.raises(Exception, match="ajout seul"), transaction.atomic():
                 modele.objects.update(cree_le=timezone.now())
+
+
+def test_une_reliure_consomme_des_plastiques_et_un_anneau(askia):
+    """Et la colle, qu'aucune prestation ne cite, se suit par achats et comptages."""
+    en_boite = {"famille": "reliure", "unite": "piece", "conditionnement": "boite"}
+    plastique = nouvel_article("Plastique A4", feuilles_par_rame=100, **en_boite)
+    anneau = nouvel_article("Anneau 10 mm", feuilles_par_rame=50, **en_boite)
+    colle = nouvel_article(
+        "Colle", famille="fourniture", unite="tube", conditionnement="unite", feuilles_par_rame=1
+    )
+    reliure = nouvelle_prestation("Reliure", 500)
+    envoi = askia.envoyer(
+        plastique,
+        anneau,
+        colle,
+        reliure,
+        reglage(reliure, (plastique, 2, 1), (anneau, 1, 1)),
+        achat(askia, colle, 6, 3_000),
+        nouvelle_vente(askia, ligne(reliure, 3)),
+        comptage(askia, colle, 4, il_y_a(hours=1)),
+    )
+    assert resultats(envoi) == [APPLIQUEE] * 8
+    assert [niveau(askia, a) for a in (plastique, anneau, colle)] == [-6, -3, 4]
+    [achete] = [s for s in jeu(askia, "stock_saisies").values() if s["nature"] == "achat"]
+    assert (achete["designation"], achete["unite"]) == ("Colle", "tube")
+
+
+def test_du_toner_est_une_depense_de_toner(askia):
+    toner = nouvel_article("Toner noir", famille="encre", unite="cartouche", feuilles_par_rame=1)
+    achete = achat(askia, toner, 1, 15_000)
+    achete["donnees"]["depense"]["categorie"] = "toner"
+    interdit = achat(askia, toner, 1, 15_000)
+    interdit["donnees"]["depense"]["categorie"] = "remise"
+    [_, bon, refus] = resultats(askia.envoyer(toner, achete, interdit))
+    assert (bon, refus[0]) == (APPLIQUEE, "refusee")
+    assert [d["categorie"] for d in depenses(askia)] == ["toner"]
+
+
+def test_un_appareil_pas_a_jour_ne_change_pas_l_unite(askia):
+    """Il ne connaît que le papier : ce qu'il n'envoie pas reste tel quel."""
+    ancien = nouvel_article()
+    assert resultats(askia.envoyer(ancien)) == [APPLIQUEE]
+    lu = jeu(askia, "stock_articles")[ancien["donnees"]["id"]]
+    assert (lu["famille"], lu["unite"], lu["conditionnement"]) == ("papier", "feuille", "rame")
+
+    anneau = nouvel_article("Anneau", famille="reliure", unite="piece", conditionnement="boite")
+    sans_unite = {
+        cle: valeur
+        for cle, valeur in anneau["donnees"].items()
+        if cle not in ("famille", "unite", "conditionnement")
+    }
+    modification = operation("article.modifier", {**sans_unite, "nom": "Anneau 8 mm", "version": 1})
+    assert resultats(askia.envoyer(anneau, modification)) == [APPLIQUEE] * 2
+    lu = jeu(askia, "stock_articles")[anneau["donnees"]["id"]]
+    assert (lu["nom"], lu["unite"], lu["conditionnement"]) == ("Anneau 8 mm", "piece", "boite")

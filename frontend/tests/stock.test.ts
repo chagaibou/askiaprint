@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { projeterCaisses } from "@/modules/caisse/donnees";
 import { projeterDepenses } from "@/modules/depenses/donnees";
-import { decrireEcart, ecartComptage, etatStock, formaterFeuilles, projeterStock } from "@/modules/stock/donnees";
+import { decrireEcart, ecartComptage, etatStock, estSuivi, formaterQuantite, type Mesure, projeterStock } from "@/modules/stock/donnees";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
 const heure = (h: number) => new Date(Date.UTC(2026, 11, 23, h)).toISOString();
@@ -134,14 +134,49 @@ describe("un achat sans internet", () => {
   });
 });
 
-it("écrit les quantités en rames et en feuilles", () => {
-  expect(formaterFeuilles(3_120, 500)).toBe("6 rames et 120 feuilles");
-  expect(formaterFeuilles(500, 500)).toBe("1 rame");
-  expect(formaterFeuilles(0, 500)).toBe("0 feuille");
-  expect(formaterFeuilles(-40, 500)).toBe("-40 feuilles");
-  expect([decrireEcart(-1, 500), decrireEcart(0, 500), decrireEcart(500, 500)]).toEqual([
+it("écrit les quantités dans l'unité de l'article", () => {
+  const a4: Mesure = { unite: "feuille", conditionnement: "rame", feuilles_par_rame: 500 };
+  const anneau: Mesure = { unite: "piece", conditionnement: "boite", feuilles_par_rame: 100 };
+  const colle: Mesure = { unite: "tube", conditionnement: "unite", feuilles_par_rame: 1 };
+  expect(formaterQuantite(3_120, a4)).toBe("6 rames et 120 feuilles");
+  expect(formaterQuantite(500, a4)).toBe("1 rame");
+  expect(formaterQuantite(0, a4)).toBe("0 feuille");
+  expect(formaterQuantite(-40, a4)).toBe("-40 feuilles");
+  expect(formaterQuantite(205, anneau)).toBe("2 boîtes et 5 pièces");
+  expect(formaterQuantite(3, colle)).toBe("3 tubes");
+  expect([-1, 0, 500].map((ecart) => decrireEcart(ecart, a4, true))).toEqual([
     "Manque 1 feuille",
     "Stock juste",
     "1 rame en trop",
   ]);
+  // Personne ne dit quand un tube est fini : la baisse n'est pas un manque.
+  expect(decrireEcart(-2, colle, false)).toBe("Utilisé : 2 tubes");
+});
+
+it("une reliure sort ses plastiques et son anneau, la colle reste à compter", () => {
+  const creer = (id: string, unite: string) =>
+    operation("article.creer", 8, { id, nom: id, famille: "reliure", unite, conditionnement: "boite", feuilles_par_rame: 100, seuil: null, actif: true });
+  const lignes = [
+    { article_id: "plastique", feuilles: 2, pour: 1 },
+    { article_id: "anneau", feuilles: 1, pour: 1 },
+  ];
+  const stock = projeter(
+    [
+      creer("plastique", "piece"),
+      creer("anneau", "piece"),
+      creer("colle", "tube"),
+      operation("composition.definir", 9, { id: "p1", version: 1, lignes }),
+      operation("vente.creer", 10, vente("v1", 3)),
+    ],
+    [],
+  );
+  expect(stock.articles.map((article) => [article.id, article.feuilles, estSuivi(article, stock)])).toEqual([
+    ["anneau", -3, true],
+    ["colle", 0, false],
+    ["plastique", -6, true],
+  ]);
+});
+
+it("lit comme du papier une fiche reçue avant les autres articles", () => {
+  expect(projeter([]).articles[0]).toMatchObject({ famille: "papier", unite: "feuille", conditionnement: "rame" });
 });

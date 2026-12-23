@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { Carte, Statut } from "@/noyau/ui";
-import { etatStock, formaterFeuilles } from "./donnees";
+import { etatStock, formaterQuantite } from "./donnees";
 import { useStock } from "./useStock";
+
+/** Au-delà, la tuile prendrait tout l’écran du téléphone. */
+const LIGNES = 4;
 
 export function TuileStock() {
   const stock = useStock();
@@ -13,18 +16,23 @@ export function TuileStock() {
   const aCompter = enService.filter((article) => etatStock(article) === "a_compter");
   return (
     <Carte>
-      <h2 className="text-sm text-texte-secondaire">Papier</h2>
+      <h2 className="text-sm text-texte-secondaire">Stock</h2>
       <p className="text-3xl font-semibold">
         {enService.length === 0 ? "À régler" : bas.length > 0 ? `${bas.length} bientôt fini${bas.length > 1 ? "s" : ""}` : "Assez"}
       </p>
       <ul className="text-sm">
-        {bas.map(({ id, nom, feuilles, feuilles_par_rame }) => (
-          <li key={id}>
-            {nom} : {formaterFeuilles(feuilles, feuilles_par_rame)}
+        {bas.slice(0, LIGNES).map((article) => (
+          <li key={article.id}>
+            {article.nom} : {formaterQuantite(article.feuilles, article)}
           </li>
         ))}
+        {bas.length > LIGNES && <li>et {bas.length - LIGNES} de plus</li>}
       </ul>
-      {aCompter.length > 0 && <Statut ton="attente">À compter : {aCompter.map(({ nom }) => nom).join(", ")}</Statut>}
+      {aCompter.length > 0 && (
+        <Statut ton="attente">
+          {aCompter.length} article{aCompter.length > 1 && "s"} à compter
+        </Statut>
+      )}
       <div>
         <Link href="/stock" className="mt-2 inline-flex min-h-12 items-center text-primaire underline">
           Voir le stock

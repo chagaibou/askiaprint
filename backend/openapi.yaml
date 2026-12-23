@@ -392,7 +392,7 @@ components:
     ArticleAvecNiveaux:
       type: object
       description: La fiche gardée sur l'appareil. Une boutique absente n'a encore
-        rien de ce papier.
+        rien de cet article.
       properties:
         id:
           type: string
@@ -401,6 +401,12 @@ components:
         nom:
           type: string
           maxLength: 120
+        famille:
+          $ref: '#/components/schemas/FamilleEnum'
+        unite:
+          $ref: '#/components/schemas/UniteEnum'
+        conditionnement:
+          $ref: '#/components/schemas/ConditionnementEnum'
         feuilles_par_rame:
           type: integer
           maximum: 2147483647
@@ -434,6 +440,12 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        famille:
+          $ref: '#/components/schemas/FamilleEnum'
+        unite:
+          $ref: '#/components/schemas/UniteEnum'
+        conditionnement:
+          $ref: '#/components/schemas/ConditionnementEnum'
         feuilles_par_rame:
           type: integer
           maximum: 100000
@@ -461,6 +473,12 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        famille:
+          $ref: '#/components/schemas/FamilleEnum'
+        unite:
+          $ref: '#/components/schemas/UniteEnum'
+        conditionnement:
+          $ref: '#/components/schemas/ConditionnementEnum'
         feuilles_par_rame:
           type: integer
           maximum: 100000
@@ -732,6 +750,20 @@ components:
       required:
       - montant
       - moyen
+    ConditionnementEnum:
+      enum:
+      - rame
+      - paquet
+      - boite
+      - carton
+      - unite
+      type: string
+      description: |-
+        * `rame` - Rame
+        * `paquet` - Paquet
+        * `boite` - Boîte
+        * `carton` - Carton
+        * `unite` - À l'unité
     ConnexionRequest:
       type: object
       properties:
@@ -957,6 +989,18 @@ components:
       - le
       - motif
       - par
+    FamilleEnum:
+      enum:
+      - papier
+      - reliure
+      - encre
+      - fourniture
+      type: string
+      description: |-
+        * `papier` - Papier
+        * `reliure` - Reliure
+        * `encre` - Toner et encre
+        * `fourniture` - Colles et accessoires
     Ligne:
       type: object
       properties:
@@ -1373,13 +1417,15 @@ components:
           format: uuid
         designation:
           type: string
+        unite:
+          $ref: '#/components/schemas/UniteEnum'
         nature:
           $ref: '#/components/schemas/SaisieNatureEnum'
         quantite:
           type: integer
           maximum: 2147483647
           minimum: 0
-          title: Quantité en feuilles
+          title: Quantité en unités
         motif:
           type: string
           maxLength: 300
@@ -1423,6 +1469,7 @@ components:
       - par
       - premier
       - quantite
+      - unite
     SaisieAnnulation:
       type: object
       properties:
@@ -1461,7 +1508,7 @@ components:
       type: string
       description: |-
         * `achat` - Achat
-        * `perte` - Papier gâché
+        * `perte` - Perte
         * `usage_interne` - Usage interne
         * `comptage` - Comptage
     Signature:
@@ -1519,6 +1566,24 @@ components:
       description: |-
         * `appliquee` - Appliquée
         * `refusee` - Refusée
+    UniteEnum:
+      enum:
+      - feuille
+      - piece
+      - tube
+      - pot
+      - flacon
+      - rouleau
+      - cartouche
+      type: string
+      description: |-
+        * `feuille` - Feuille
+        * `piece` - Pièce
+        * `tube` - Tube
+        * `pot` - Pot
+        * `flacon` - Flacon
+        * `rouleau` - Rouleau
+        * `cartouche` - Cartouche
     Vente:
       type: object
       properties:

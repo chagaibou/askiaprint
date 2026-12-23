@@ -37,7 +37,7 @@ def lister_saisies_avant(article_id: UUID, avant) -> list[dict]:
 
 
 def _articles_touches(depuis) -> dict:
-    """Les papiers dont le niveau a pu changer, avec l'heure du plus ancien changement."""
+    """Les articles dont le niveau a pu changer, avec l'heure du plus ancien changement."""
     comptages = Saisie.objects.filter(nature=Nature.COMPTAGE).filter(
         Q(recue_le__gte=depuis) | Q(annulation__recue_le__gte=depuis)
     )

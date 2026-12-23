@@ -8,18 +8,29 @@ export type Composition = Schemas["Composition"];
 export type LigneComposition = Composition["lignes"][number];
 export type Saisie = Schemas["Saisie"];
 export type Nature = Saisie["nature"];
+export type Famille = NonNullable<Article["famille"]>;
+export type Unite = NonNullable<Article["unite"]>;
+export type Conditionnement = NonNullable<Article["conditionnement"]>;
 export type SaisieAffichee = Saisie & { enAttente: boolean };
 
-export interface ArticleAffiche {
+/** Comment un article se compte. Les champs « feuille » valent pour toute unité : voir `models.py`. */
+export interface Mesure {
+  unite: Unite;
+  conditionnement: Conditionnement;
+  /** Combien d'unités dans un conditionnement : 500 feuilles par rame, 100 anneaux par boîte. */
+  feuilles_par_rame: number;
+}
+
+export interface ArticleAffiche extends Mesure {
   id: string;
   nom: string;
-  feuilles_par_rame: number;
-  /** En feuilles : à ce niveau, le papier est « Bientôt fini ». */
+  famille: Famille;
+  /** En unités : à ce niveau, l'article est « Bientôt fini ». */
   seuil: number | null;
   actif: boolean;
   version: number;
   enAttente: boolean;
-  /** Négatif : on a vendu plus que le papier connu, il faut compter. */
+  /** Négatif : il en est sorti plus que ce qui était noté, il faut compter. */
   feuilles: number;
   /** Le dernier comptage. `null` : jamais compté. */
   compte_le: string | null;
@@ -27,17 +38,48 @@ export interface ArticleAffiche {
 
 export interface Stock {
   articles: ArticleAffiche[];
-  /** Par prestation. Absente : pas encore réglée. Sans ligne : n'utilise pas de papier. */
+  /** Par prestation. Absente : pas encore réglée. Sans ligne : n'utilise rien du stock. */
   compositions: Map<string, Composition>;
   saisies: SaisieAffichee[];
 }
 
 export const NATURES: Record<Nature, string> = {
   achat: "Achat",
-  perte: "Papier gâché",
+  perte: "Perte",
   usage_interne: "Usage interne",
   comptage: "Comptage",
 };
+
+export const FAMILLES: { code: Famille; libelle: string; depart: Mesure & { seuil: number | null } }[] = [
+  { code: "papier", libelle: "Papier", depart: { unite: "feuille", conditionnement: "rame", feuilles_par_rame: 500, seuil: 1_000 } },
+  { code: "reliure", libelle: "Reliure", depart: { unite: "piece", conditionnement: "boite", feuilles_par_rame: 100, seuil: null } },
+  { code: "encre", libelle: "Toner et encre", depart: { unite: "cartouche", conditionnement: "unite", feuilles_par_rame: 1, seuil: null } },
+  { code: "fourniture", libelle: "Colles et accessoires", depart: { unite: "tube", conditionnement: "unite", feuilles_par_rame: 1, seuil: null } },
+];
+
+export const UNITES: Record<Unite, { un: string; plusieurs: string }> = {
+  feuille: { un: "feuille", plusieurs: "feuilles" },
+  piece: { un: "pièce", plusieurs: "pièces" },
+  tube: { un: "tube", plusieurs: "tubes" },
+  pot: { un: "pot", plusieurs: "pots" },
+  flacon: { un: "flacon", plusieurs: "flacons" },
+  rouleau: { un: "rouleau", plusieurs: "rouleaux" },
+  cartouche: { un: "cartouche", plusieurs: "cartouches" },
+};
+
+export const CONDITIONNEMENTS: Record<Conditionnement, { un: string; plusieurs: string }> = {
+  rame: { un: "rame", plusieurs: "rames" },
+  paquet: { un: "paquet", plusieurs: "paquets" },
+  boite: { un: "boîte", plusieurs: "boîtes" },
+  carton: { un: "carton", plusieurs: "cartons" },
+  unite: { un: "à l’unité", plusieurs: "à l’unité" },
+};
+
+export const majuscule = (mot: string) => mot.charAt(0).toUpperCase() + mot.slice(1);
+
+/** Faux pour une colle achetée au tube : il n'y a qu'un nombre à écrire. */
+export const estConditionne = ({ conditionnement, feuilles_par_rame }: Mesure) =>
+  conditionnement !== "unite" && feuilles_par_rame > 1;
 
 /** Arrondi vers le haut, comme le serveur : 5 pages en recto verso prennent 3 feuilles. */
 export const feuillesPour = (quantite: number, { feuilles, pour }: Pick<LigneComposition, "feuilles" | "pour">) =>
@@ -66,11 +108,15 @@ export function projeterStock(
     projeterFiches<Omit<Article, "niveaux">>(fiches.articles, operations, {
       creer: "article.creer",
       modifier: "article.modifier",
-    }).map(({ id, nom, feuilles_par_rame, seuil, actif, version, enAttente }) => {
+    }).map(({ id, nom, famille, unite, conditionnement, feuilles_par_rame, seuil, actif, version, enAttente }) => {
       const niveau = niveaux.get(id);
       const article: ArticleAffiche = {
         id,
         nom,
+        // Une fiche reçue avant ces champs parle forcément de papier.
+        famille: famille ?? "papier",
+        unite: unite ?? "feuille",
+        conditionnement: conditionnement ?? "rame",
         feuilles_par_rame: feuilles_par_rame ?? 500,
         seuil: seuil ?? null,
         actif: actif ?? true,
@@ -103,7 +149,8 @@ export function projeterStock(
 
   function ajouter(saisie: Pick<Saisie, "id" | "boutique_id" | "article_id" | "nature" | "quantite" | "cree_le"> & Partial<Saisie>, enAttente: boolean) {
     saisies.set(saisie.id, {
-      designation: articles.get(saisie.article_id)?.nom ?? "Papier",
+      designation: articles.get(saisie.article_id)?.nom ?? "Article",
+      unite: articles.get(saisie.article_id)?.unite ?? "piece",
       motif: "",
       montant: null,
       fournisseur: "",
@@ -194,36 +241,49 @@ export function etatStock({ feuilles, seuil, compte_le }: ArticleAffiche): EtatS
   return seuil !== null && feuilles <= seuil ? "bas" : "bon";
 }
 
-/** Négatif : il manque du papier. `null` : rien à comparer. */
+/** Négatif : il en manque. `null` : rien à comparer. */
 export function ecartComptage({ nature, quantite, attendu, premier }: Saisie): number | null {
   return nature !== "comptage" || premier || attendu === null ? null : quantite - attendu;
 }
 
-/** « 6 rames et 120 feuilles ». */
-export function formaterFeuilles(feuilles: number, parRame: number): string {
-  const total = Math.abs(feuilles);
-  const [rames, reste] = parRame > 1 ? [Math.floor(total / parRame), total % parRame] : [0, total];
-  const ecrire = (nombre: number, mot: string) => `${nombre.toLocaleString("fr-FR")} ${mot}${nombre > 1 ? "s" : ""}`;
-  const morceaux = [rames > 0 && ecrire(rames, "rame"), (reste > 0 || rames === 0) && ecrire(reste, "feuille")];
-  return `${feuilles < 0 ? "-" : ""}${morceaux.filter(Boolean).join(" et ")}`;
+/** Vrai si au moins une prestation le consomme : ses sorties sont alors connues, vente par vente. */
+export const estSuivi = ({ id }: ArticleAffiche, { compositions }: Pick<Stock, "compositions">) =>
+  [...compositions.values()].some(({ lignes }) => lignes.some(({ article_id }) => article_id === id));
+
+const accorder = (nombre: number, { un, plusieurs }: { un: string; plusieurs: string }) =>
+  `${nombre.toLocaleString("fr-FR")} ${nombre > 1 ? plusieurs : un}`;
+
+/** « 6 rames et 120 feuilles », « 2 boîtes et 5 pièces », « 3 tubes ». */
+export function formaterQuantite(quantite: number, mesure: Mesure): string {
+  const total = Math.abs(quantite);
+  const par = mesure.feuilles_par_rame;
+  const [lots, reste] = estConditionne(mesure) ? [Math.floor(total / par), total % par] : [0, total];
+  const morceaux = [
+    lots > 0 && accorder(lots, CONDITIONNEMENTS[mesure.conditionnement]),
+    (reste > 0 || lots === 0) && accorder(reste, UNITES[mesure.unite]),
+  ];
+  return `${quantite < 0 ? "-" : ""}${morceaux.filter(Boolean).join(" et ")}`;
 }
 
-/** « Stock juste », « Manque 30 feuilles » ou « 1 rame en trop ». */
-export function decrireEcart(ecart: number, parRame: number): string {
-  if (ecart === 0) return "Stock juste";
-  const quantite = formaterFeuilles(Math.abs(ecart), parRame);
-  return ecart < 0 ? `Manque ${quantite}` : `${quantite} en trop`;
+/**
+ * « Stock juste », « Manque 30 feuilles » ou « 1 rame en trop ». Pour un article qu'aucune
+ * prestation ne consomme, comme la colle, une baisse est normale : « Utilisé : 2 tubes ».
+ */
+export function decrireEcart(ecart: number, mesure: Mesure, suivi: boolean): string {
+  const quantite = formaterQuantite(Math.abs(ecart), mesure);
+  if (ecart > 0) return `${quantite} en trop`;
+  if (!suivi) return ecart === 0 ? "Rien d’utilisé" : `Utilisé : ${quantite}`;
+  return ecart === 0 ? "Stock juste" : `Manque ${quantite}`;
 }
 
-/** « A4 80 g : 1 feuille pour 2 ». */
-export function decrireComposition(composition: Composition | undefined, articles: ArticleAffiche[]): string {
-  if (!composition) return "Papier pas encore réglé";
-  if (composition.lignes.length === 0) return "Sans papier";
+/** « A4 80 g : 1 feuille pour 2 », « Plastique A4 : 2 pièces ». */
+export function decrireComposition(composition: Composition, articles: ArticleAffiche[]): string {
+  if (composition.lignes.length === 0) return "Rien du stock";
   return composition.lignes
     .map(({ article_id, feuilles, pour }) => {
-      const nom = articles.find(({ id }) => id === article_id)?.nom ?? "Papier";
-      const quantite = `${feuilles} feuille${feuilles > 1 ? "s" : ""}`;
-      return `${nom} : ${quantite}${(pour ?? 1) > 1 ? ` pour ${pour}` : ""}`;
+      const article = articles.find(({ id }) => id === article_id);
+      const quantite = article ? accorder(feuilles, UNITES[article.unite]) : feuilles;
+      return `${article?.nom ?? "Article"} : ${quantite}${(pour ?? 1) > 1 ? ` pour ${pour}` : ""}`;
     })
     .join(", ");
 }

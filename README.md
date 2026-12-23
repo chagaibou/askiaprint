@@ -8,7 +8,7 @@ Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients
 - [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock reçoivent
 - [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
 - [Les dépenses](docs/depenses.md) : noter un achat ou de l'argent remis au propriétaire
-- [Le stock de papier](docs/stock.md) : acheter, compter, et voir ce qui manque
+- [Le stock](docs/stock.md) : acheter, compter, et voir ce qui manque
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Essayer AskiaPrint sans rien installer

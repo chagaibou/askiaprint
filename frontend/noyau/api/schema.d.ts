@@ -295,11 +295,14 @@ export interface components {
             id: string;
             nom: string;
         };
-        /** @description La fiche gardée sur l'appareil. Une boutique absente n'a encore rien de ce papier. */
+        /** @description La fiche gardée sur l'appareil. Une boutique absente n'a encore rien de cet article. */
         ArticleAvecNiveaux: {
             /** Format: uuid */
             readonly id: string;
             nom: string;
+            famille?: components["schemas"]["FamilleEnum"];
+            unite?: components["schemas"]["UniteEnum"];
+            conditionnement?: components["schemas"]["ConditionnementEnum"];
             feuilles_par_rame?: number;
             seuil?: number | null;
             actif?: boolean;
@@ -310,6 +313,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             nom: string;
+            famille?: components["schemas"]["FamilleEnum"];
+            unite?: components["schemas"]["UniteEnum"];
+            conditionnement?: components["schemas"]["ConditionnementEnum"];
             feuilles_par_rame: number;
             seuil: number | null;
             actif: boolean;
@@ -318,6 +324,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             nom: string;
+            famille?: components["schemas"]["FamilleEnum"];
+            unite?: components["schemas"]["UniteEnum"];
+            conditionnement?: components["schemas"]["ConditionnementEnum"];
             feuilles_par_rame: number;
             seuil: number | null;
             actif: boolean;
@@ -417,6 +426,15 @@ export interface components {
             moyen: components["schemas"]["ModePaiementEnum"];
             montant: number;
         };
+        /**
+         * @description * `rame` - Rame
+         *     * `paquet` - Paquet
+         *     * `boite` - Boîte
+         *     * `carton` - Carton
+         *     * `unite` - À l'unité
+         * @enum {string}
+         */
+        ConditionnementEnum: "rame" | "paquet" | "boite" | "carton" | "unite";
         ConnexionRequest: {
             identifiant: string;
             mot_de_passe: string;
@@ -499,6 +517,14 @@ export interface components {
             le: string;
             motif: string;
         };
+        /**
+         * @description * `papier` - Papier
+         *     * `reliure` - Reliure
+         *     * `encre` - Toner et encre
+         *     * `fourniture` - Colles et accessoires
+         * @enum {string}
+         */
+        FamilleEnum: "papier" | "reliure" | "encre" | "fourniture";
         Ligne: {
             /** Format: uuid */
             prestation_id: string;
@@ -659,8 +685,9 @@ export interface components {
             /** Format: uuid */
             article_id: string;
             designation: string;
+            unite: components["schemas"]["UniteEnum"];
             nature: components["schemas"]["SaisieNatureEnum"];
-            /** Quantité en feuilles */
+            /** Quantité en unités */
             quantite: number;
             motif?: string;
             /**
@@ -690,7 +717,7 @@ export interface components {
         };
         /**
          * @description * `achat` - Achat
-         *     * `perte` - Papier gâché
+         *     * `perte` - Perte
          *     * `usage_interne` - Usage interne
          *     * `comptage` - Comptage
          * @enum {string}
@@ -724,6 +751,17 @@ export interface components {
          * @enum {string}
          */
         StatutEnum: "appliquee" | "refusee";
+        /**
+         * @description * `feuille` - Feuille
+         *     * `piece` - Pièce
+         *     * `tube` - Tube
+         *     * `pot` - Pot
+         *     * `flacon` - Flacon
+         *     * `rouleau` - Rouleau
+         *     * `cartouche` - Cartouche
+         * @enum {string}
+         */
+        UniteEnum: "feuille" | "piece" | "tube" | "pot" | "flacon" | "rouleau" | "cartouche";
         Vente: {
             /** Format: uuid */
             readonly id: string;

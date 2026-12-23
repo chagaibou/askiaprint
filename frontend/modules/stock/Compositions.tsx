@@ -4,8 +4,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { PrestationAffichee } from "@/modules/catalogue/donnees";
 import { useSession } from "@/noyau/session";
-import { Bouton, Carte, Case, Champ, Choix, Statut, Titre, Vide } from "@/noyau/ui";
-import { decrireComposition, type Stock } from "./donnees";
+import { Bouton, Carte, Case, Champ, ChampListe, Statut, Titre, Vide } from "@/noyau/ui";
+import { decrireComposition, FAMILLES, majuscule, type Stock, UNITES } from "./donnees";
 import { Formulaire } from "./Formulaires";
 
 /** Ce que chaque prestation consomme : c'est ce qui fait baisser le stock à la vente. */
@@ -31,7 +31,7 @@ export function Compositions({
           </Bouton>
         }
       >
-        Papier par prestation
+        Consommé par prestation
       </Titre>
       {prestations.length === 0 ? (
         <Vide>Ajoute d’abord des prestations dans « Tarifs ».</Vide>
@@ -50,7 +50,7 @@ export function Compositions({
                   >
                     <span className="font-medium wrap-anywhere">{prestation.nom}</span>
                     {composition ? (
-                      <span className="text-sm text-texte-secondaire">
+                      <span className="text-sm text-texte-secondaire wrap-anywhere">
                         {decrireComposition(composition, stock.articles)}
                       </span>
                     ) : (
@@ -88,7 +88,7 @@ function FormulaireComposition({
   const { ecrire } = useSession();
   const actuelle = stock.compositions.get(prestation.id);
   const enService = stock.articles.filter(({ actif }) => actif);
-  const [sansPapier, setSansPapier] = useState(actuelle?.lignes.length === 0);
+  const [sansStock, setSansStock] = useState(actuelle?.lignes.length === 0);
   const [lignes, setLignes] = useState<LigneSaisie[]>(
     actuelle?.lignes.length
       ? actuelle.lignes.map(({ article_id, feuilles, pour }) => ({ article_id, feuilles, pour: pour ?? 1 }))
@@ -98,44 +98,64 @@ function FormulaireComposition({
   const changer = (rang: number, champs: Partial<LigneSaisie>) =>
     setLignes(lignes.map((ligne, r) => (r === rang ? { ...ligne, ...champs } : ligne)));
   const nombre = (texte: string) => Math.min(Number(texte.replace(/\D/g, "")), 10_000);
+  const nomDesUnites = (id: string | null) =>
+    majuscule(UNITES[stock.articles.find((article) => article.id === id)?.unite ?? "piece"].plusieurs);
   const choisis = lignes.map(({ article_id }) => article_id);
 
   return (
     <Formulaire
       titre={prestation.nom}
-      complet={sansPapier || lignes.every(({ article_id, feuilles, pour }) => article_id && feuilles && pour)}
+      complet={sansStock || lignes.every(({ article_id, feuilles, pour }) => article_id && feuilles && pour)}
       onFermer={onFermer}
       onEnregistrer={() =>
         ecrire("composition.definir", {
           id: prestation.id,
           version: actuelle?.version ?? 0,
-          lignes: sansPapier ? [] : lignes,
+          lignes: sansStock ? [] : lignes,
         })
       }
     >
       <Case
-        libelle="Cette prestation n’utilise pas de papier"
-        checked={sansPapier}
-        onChange={(event) => setSansPapier(event.target.checked)}
+        libelle="Cette prestation n’utilise rien du stock"
+        checked={sansStock}
+        onChange={(event) => setSansStock(event.target.checked)}
       />
-      {!sansPapier && (
+      {!sansStock && (
         <>
           {lignes.map((ligne, rang) => (
             <fieldset key={rang} className="space-y-3 rounded-lg border border-trait p-3">
-              <legend className="px-1 text-sm font-medium">Papier{lignes.length > 1 && ` ${rang + 1}`}</legend>
-              <Choix
-                libelle="Papier utilisé"
-                // Un papier rangé reste visible s'il était déjà choisi.
-                options={stock.articles
-                  .filter(({ id, actif }) => id === ligne.article_id || (actif && !choisis.includes(id)))
-                  .map(({ id, nom }) => ({ code: id, libelle: nom }))}
-                valeur={ligne.article_id}
-                onValeur={(article_id) => changer(rang, { article_id })}
-                className="grid-cols-2"
-              />
+              <legend className="px-1 text-sm font-medium">Article{lignes.length > 1 && ` ${rang + 1}`}</legend>
+              <ChampListe
+                libelle="Article utilisé"
+                value={ligne.article_id ?? ""}
+                onChange={(event) => changer(rang, { article_id: event.target.value })}
+                required
+              >
+                <option value="" disabled>
+                  Choisir
+                </option>
+                {FAMILLES.map(({ code, libelle }) => {
+                  // Un article rangé reste visible s'il était déjà choisi.
+                  const proposes = stock.articles.filter(
+                    ({ id, famille, actif }) =>
+                      famille === code && (id === ligne.article_id || (actif && !choisis.includes(id))),
+                  );
+                  return (
+                    proposes.length > 0 && (
+                      <optgroup key={code} label={libelle}>
+                        {proposes.map(({ id, nom }) => (
+                          <option key={id} value={id}>
+                            {nom}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
+              </ChampListe>
               <div className="grid grid-cols-2 gap-2">
                 <Champ
-                  libelle="Feuilles utilisées"
+                  libelle={nomDesUnites(ligne.article_id)}
                   inputMode="numeric"
                   value={ligne.feuilles || ""}
                   onChange={(event) => changer(rang, { feuilles: nombre(event.target.value) })}
@@ -150,23 +170,23 @@ function FormulaireComposition({
               {lignes.length > 1 && (
                 <Bouton variante="secondaire" onClick={() => setLignes(lignes.filter((_, r) => r !== rang))}>
                   <Trash2 aria-hidden className="size-5" />
-                  Retirer ce papier
+                  Retirer cet article
                 </Bouton>
               )}
             </fieldset>
           ))}
-          <p className="text-sm text-texte-secondaire">
-            Photocopie simple : 1 feuille pour 1. Recto verso : 1 feuille pour 2 pages vendues.
+          <p className="text-sm text-texte-secondaire wrap-anywhere">
+            Photocopie recto verso : 1 feuille pour 2 pages vendues. Reliure : 2 plastiques pour 1, et 1 anneau pour 1. Une colle, qui sert à beaucoup de reliures, se suit mieux par des comptages.
           </p>
           {lignes.length < Math.min(enService.length, LIGNES_MAX) && (
             <Bouton variante="secondaire" onClick={() => setLignes([...lignes, NOUVELLE])}>
               <Plus aria-hidden className="size-5" />
-              Un autre papier
+              Un autre article
             </Bouton>
           )}
         </>
       )}
-      <p className="text-sm text-texte-secondaire">Les ventes déjà faites ne changent pas.</p>
+      <p className="text-sm text-texte-secondaire wrap-anywhere">Les ventes déjà faites ne changent pas.</p>
     </Formulaire>
   );
 }

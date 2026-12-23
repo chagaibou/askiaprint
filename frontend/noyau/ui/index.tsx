@@ -29,6 +29,16 @@ export function Champ({ libelle, ...props }: ComponentProps<"input"> & { libelle
   );
 }
 
+/** Une liste déroulante, pour un choix trop long pour des boutons. */
+export function ChampListe({ libelle, ...props }: ComponentProps<"select"> & { libelle: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-medium">{libelle}</span>
+      <select className="min-h-12 w-full rounded-lg border border-trait bg-carte px-3 text-base" {...props} />
+    </label>
+  );
+}
+
 const MONTANT_MAX = 1_000_000_000;
 
 /** Un montant en FCFA, avec ses espaces dès la frappe : « 45 000 » se relit mieux que « 45000 ». */

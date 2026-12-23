@@ -6,7 +6,7 @@ from .models import LigneComposition, Mouvement
 from .niveaux import noter_mouvement
 
 
-def _feuilles(quantite: int, ligne: LigneComposition) -> int:
+def _unites(quantite: int, ligne: LigneComposition) -> int:
     """Arrondi vers le haut : 5 pages en recto verso prennent 3 feuilles."""
     return -(-quantite * ligne.feuilles // ligne.pour)
 
@@ -22,13 +22,13 @@ def sortir_le_papier(evenement) -> None:
     for composee in compositions:
         for prestation, quantite in vendues:
             if str(composee.composition_id) == str(prestation):
-                sorties[composee.article_id] += _feuilles(quantite, composee)
+                sorties[composee.article_id] += _unites(quantite, composee)
     # Toujours dans le même ordre : c'est aussi celui du journal des événements.
-    for article_id, feuilles in sorted(sorties.items()):
+    for article_id, unites in sorted(sorties.items()):
         noter_mouvement(
             vente["boutique_id"],
             article_id,
-            -feuilles,
+            -unites,
             evenement.type,
             vente["id"],
             cree_le=evenement.cree_le,

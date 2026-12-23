@@ -27,14 +27,14 @@ MODULE = Module(
     niveau=1,
     dependances=("catalogue", "ventes", "depenses"),
     permissions=(
-        Permission("stock.voir", "Voir le stock de papier", COMPTOIR),
-        # Un mauvais réglage cacherait une fuite de papier : réservé au propriétaire.
+        Permission("stock.voir", "Voir le stock", COMPTOIR),
+        # Un mauvais réglage cacherait une fuite : réservé au propriétaire.
         Permission(
-            "stock.gerer", "Ajouter un papier, dire ce que consomme une vente", {Role.PROPRIETAIRE}
+            "stock.gerer", "Ajouter un article, dire ce que consomme une vente", {Role.PROPRIETAIRE}
         ),
-        Permission("stock.acheter", "Noter un achat de papier", COMPTOIR),
-        Permission("stock.sortir", "Noter du papier gâché ou utilisé sur place", COMPTOIR),
-        Permission("stock.compter", "Compter le papier", COMPTOIR),
+        Permission("stock.acheter", "Noter un achat pour le stock", COMPTOIR),
+        Permission("stock.sortir", "Noter une perte ou un usage sur place", COMPTOIR),
+        Permission("stock.compter", "Compter le stock", COMPTOIR),
         Permission("stock.annuler", "Annuler une saisie de stock, avec un motif", COMPTOIR),
     ),
     evenements=(
@@ -44,6 +44,7 @@ MODULE = Module(
         TypeEvenement("stock.seuil_atteint"),
     ),
     abonnes=(
+        # Ces codes disent ce qui a déjà été traité : les renommer retraiterait tout le passé.
         Abonne("stock.sortir_le_papier", "vente.validee", abonnes.sortir_le_papier),
         Abonne("stock.remettre_le_papier", "vente.annulee", abonnes.remettre_le_papier),
     ),

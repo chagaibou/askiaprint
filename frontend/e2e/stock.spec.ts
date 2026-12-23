@@ -20,12 +20,12 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("button", { name: "Ajouter" }).click();
   await page.getByLabel("Nom").fill(papier);
-  await page.getByRole("group", { name: "Papier présent maintenant" }).getByLabel("Rames de 500").fill("2");
+  await page.getByRole("group", { name: "Présent maintenant" }).getByLabel("Rames de 500").fill("2");
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("button", { name: papier })).toContainText("2 rames");
   await page.getByRole("button", { name: /^(Régler|Voir)$/ }).click();
   await page.getByRole("button", { name: copie }).click();
-  await page.getByRole("button", { name: papier, exact: true }).click();
+  await page.getByLabel("Article utilisé").selectOption(papier);
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("button", { name: copie })).toContainText(`${papier} : 1 feuille`);
   await expect(page.getByRole("status")).toHaveText("À jour");
@@ -37,7 +37,7 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   await page.getByRole("button", { name: "Noter un achat" }).click();
   await page.getByLabel("Rames de 500").fill("10");
   await page.getByLabel("Prix total, en FCFA").fill("25000");
-  await expect(page.getByText(/Soit 2\s500\sFCFA la rame/)).toBeVisible();
+  await expect(page.getByText(/Soit 2\s500\sFCFA par rame/)).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("12 rames", { exact: true })).toBeVisible();
 
@@ -96,4 +96,50 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   await expect(autre.getByText("11 rames et 450 feuilles").first()).toBeVisible();
   await autre.getByRole("link", { name: "Dépenses", exact: true }).click();
   await expect(autre.getByRole("listitem").filter({ hasText: papier })).toContainText("Annulée par");
+});
+
+test("une reliure sort ses plastiques et son anneau, la colle se suit par comptages", async ({ page }) => {
+  const suffixe = Date.now();
+  const reliure = `Reliure ${suffixe}`;
+  await seConnecter(page);
+  await ajouterPrestation(page, reliure, "500");
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
+  const ajouter = async (famille: string, nom: string, champ: string, quantite: string) => {
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await page.getByRole("button", { name: famille, exact: true }).click();
+    await page.getByLabel("Nom").fill(nom);
+    await page.getByRole("group", { name: "Présent maintenant" }).getByLabel(champ).fill(quantite);
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByRole("button", { name: nom })).toBeVisible();
+  };
+  const [plastique, anneau, colle] = ["Plastique", "Anneau", "Colle"].map((nom) => `${nom} ${suffixe}`);
+  await ajouter("Reliure", plastique, "Boîtes de 100", "2");
+  await ajouter("Reliure", anneau, "Boîtes de 100", "1");
+  await ajouter("Colles et accessoires", colle, "Tubes", "5");
+
+  await page.getByRole("button", { name: /^(Régler|Voir)$/ }).click();
+  await page.getByRole("button", { name: reliure }).click();
+  await page.getByLabel("Article utilisé").selectOption(plastique);
+  await page.getByLabel("Pièces").fill("2");
+  await page.getByRole("button", { name: "Un autre article" }).click();
+  await page.getByLabel("Article utilisé").nth(1).selectOption(anneau);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("button", { name: reliure })).toContainText(`${plastique} : 2 pièces, ${anneau} : 1 pièce`);
+
+  await page.getByRole("link", { name: "Vendre", exact: true }).click();
+  await page.getByRole("button", { name: reliure }).click();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: /^Encaisser/ }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("À jour");
+  await expect(page.getByRole("button", { name: plastique })).toContainText("1 boîte et 94 pièces");
+  await expect(page.getByRole("button", { name: anneau })).toContainText("97 pièces");
+
+  await page.getByRole("button", { name: colle }).click();
+  await page.getByRole("button", { name: "Compter", exact: true }).click();
+  await page.getByLabel("Tubes").fill("3");
+  await page.getByRole("button", { name: "Comparer" }).click();
+  await expect(page.getByText("Utilisé : 2 tubes")).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer le comptage" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Utilisé : 2 tubes" })).toBeVisible();
 });

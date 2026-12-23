@@ -11,6 +11,8 @@ class LigneCaisseSerializer(serializers.Serializer):
 
     moyen = serializers.ChoiceField(choices=Moyen.choices)
     attendu = serializers.IntegerField()
+    # Dépenses et argent remis au propriétaire, déjà déduits de `attendu`.
+    sorti = serializers.IntegerField()
     compte = serializers.IntegerField(allow_null=True)
     ecart = serializers.IntegerField(allow_null=True)
 

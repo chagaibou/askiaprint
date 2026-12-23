@@ -31,6 +31,11 @@ MODULE = Module(
     abonnes=(
         Abonne("caisse.encaisser_la_vente", "vente.validee", abonnes.encaisser_la_vente),
         Abonne("caisse.rembourser_la_vente", "vente.annulee", abonnes.rembourser_la_vente),
+        # Dépenses peut rester éteint : ces annonces n'arrivent alors jamais.
+        Abonne("caisse.sortir_la_depense", "depense.validee", abonnes.sortir_l_argent),
+        Abonne("caisse.remettre_la_depense", "depense.annulee", abonnes.remettre_l_argent),
+        Abonne("caisse.sortir_la_remise", "remise.validee", abonnes.sortir_l_argent),
+        Abonne("caisse.remettre_la_remise", "remise.annulee", abonnes.remettre_l_argent),
     ),
     operations=(
         TypeOperation("caisse.ouvrir", "caisse.ouvrir", CaisseOuvrirSerializer, operations.ouvrir),

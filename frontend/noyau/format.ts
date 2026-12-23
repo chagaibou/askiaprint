@@ -30,6 +30,13 @@ export function jourDe(date: Date | string): string {
   return `${lire("year")}-${lire("month")}-${lire("day")}`;
 }
 
+/** « décembre 2026 », à partir de « 2026-12 ». */
+export function formaterMois(mois: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "long", year: "numeric" }).format(
+    new Date(`${mois}-01T00:00:00Z`),
+  );
+}
+
 /** « 12 500 FCFA », avec des espaces insécables. */
 export function formaterMontant(montant: number): string {
   return `${montant.toLocaleString("fr-FR")}\u00a0FCFA`;

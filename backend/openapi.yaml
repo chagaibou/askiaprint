@@ -113,6 +113,30 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/depenses/:
+    get:
+      operationId: depenses_list
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: query
+        name: mois
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - depenses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Depense'
+          description: ''
   /api/v1/journal:
     get:
       operationId: journal_retrieve
@@ -351,6 +375,28 @@ components:
       - boutique_id
       - fond
       - id
+    CategorieEnum:
+      enum:
+      - toner
+      - papier
+      - entretien
+      - transport
+      - energie
+      - loyer
+      - salaires
+      - autre
+      - remise
+      type: string
+      description: |-
+        * `toner` - Toner et encre
+        * `papier` - Papier et fournitures
+        * `entretien` - Entretien et réparation
+        * `transport` - Transport
+        * `energie` - Électricité et internet
+        * `loyer` - Loyer
+        * `salaires` - Salaires
+        * `autre` - Autre
+        * `remise` - Argent remis au propriétaire
     Client:
       type: object
       properties:
@@ -457,6 +503,104 @@ components:
       required:
       - montant
       - nombre
+    Depense:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        boutique_id:
+          type: string
+          format: uuid
+        categorie:
+          $ref: '#/components/schemas/CategorieEnum'
+        origine:
+          $ref: '#/components/schemas/OrigineEnum'
+        montant:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          title: Montant en FCFA
+        description:
+          type: string
+          maxLength: 200
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+        par:
+          type: string
+        annulation:
+          allOf:
+          - $ref: '#/components/schemas/DepenseAnnulation'
+          nullable: true
+      required:
+      - annulation
+      - boutique_id
+      - categorie
+      - cree_le
+      - id
+      - montant
+      - origine
+      - par
+    DepenseAnnulation:
+      type: object
+      properties:
+        motif:
+          type: string
+          maxLength: 300
+        par:
+          type: string
+        cree_le:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cree_le
+      - motif
+      - par
+    DepenseAnnulerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        motif:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - id
+      - motif
+    DepenseCreerRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        boutique_id:
+          type: string
+          format: uuid
+        categorie:
+          $ref: '#/components/schemas/CategorieEnum'
+        origine:
+          $ref: '#/components/schemas/OrigineEnum'
+        montant:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        description:
+          type: string
+          maxLength: 200
+      required:
+      - boutique_id
+      - categorie
+      - description
+      - id
+      - montant
+      - origine
     DonneesOperationRequest:
       oneOf:
       - $ref: '#/components/schemas/ClientCreerRequest'
@@ -465,6 +609,8 @@ components:
       - $ref: '#/components/schemas/PrestationModifierRequest'
       - $ref: '#/components/schemas/VenteCreerRequest'
       - $ref: '#/components/schemas/VenteAnnulerRequest'
+      - $ref: '#/components/schemas/DepenseCreerRequest'
+      - $ref: '#/components/schemas/DepenseAnnulerRequest'
       - $ref: '#/components/schemas/CaisseOuvrirRequest'
       - $ref: '#/components/schemas/CaisseCloturerRequest'
       - $ref: '#/components/schemas/CaisseExpliquerRequest'
@@ -573,6 +719,8 @@ components:
           $ref: '#/components/schemas/ModePaiementEnum'
         attendu:
           type: integer
+        sorti:
+          type: integer
         compte:
           type: integer
           nullable: true
@@ -584,6 +732,7 @@ components:
       - compte
       - ecart
       - moyen
+      - sorti
     LigneCreerRequest:
       type: object
       properties:
@@ -686,6 +835,18 @@ components:
       - id
       - type
       - version
+    OrigineEnum:
+      enum:
+      - especes
+      - orange_money
+      - moov_money
+      - hors_caisse
+      type: string
+      description: |-
+        * `especes` - Espèces
+        * `orange_money` - Orange Money
+        * `moov_money` - Moov Money
+        * `hors_caisse` - Hors caisse
     PageJournal:
       type: object
       properties:

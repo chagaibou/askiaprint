@@ -17,6 +17,7 @@ MODULES_METIER = [
     "modules.clients",
     "modules.catalogue",
     "modules.ventes",
+    "modules.depenses",
     "modules.caisse",
 ]
 

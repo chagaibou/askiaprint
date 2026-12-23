@@ -1,6 +1,6 @@
 # La caisse
 
-Le matin, on compte les espèces et on ouvre. Le soir, on compte de nouveau et on clôture. AskiaPrint compare l'argent compté avec les ventes et montre l'écart. Tout fonctionne sans internet.
+Le matin, on compte les espèces et on ouvre. Le soir, on compte de nouveau et on clôture. AskiaPrint compare l'argent compté avec les ventes et les [dépenses](depenses.md), et montre l'écart. Tout fonctionne sans internet.
 
 ## Une journée
 
@@ -13,6 +13,7 @@ Le matin, on compte les espèces et on ouvre. Le soir, on compte de nouveau et o
 
 ```
 espèces attendues = espèces à l'ouverture + ventes en espèces - annulations en espèces
+                    - dépenses et argent remis au propriétaire, en espèces
 écart             = argent compté - argent attendu
 ```
 
@@ -31,27 +32,28 @@ Orange Money et Moov Money se calculent pareil, en partant de zéro. Chaque moye
 - **L'heure de la vente décide de sa caisse**, pas l'heure où le serveur la reçoit.
 - **Une vente reçue après la clôture corrige l'écart.** Un téléphone hors ligne vend à 16 h, la caisse est clôturée à 18 h, la vente arrive à 20 h : l'écart est recalculé, et l'écran le dit. Personne n'est accusé à tort.
 - **Annuler une vente sort l'argent au moment de l'annulation.** Annuler aujourd'hui une vente d'hier ne change pas la caisse d'hier.
-- **On peut vendre caisse fermée.** La vente n'est pas bloquée, mais l'écran de la caisse la signale. Une vente faite avant la toute première ouverture n'est pas signalée.
+- **On peut vendre ou dépenser caisse fermée.** L'opération n'est pas bloquée, mais l'écran de la caisse la signale. Une opération faite avant la toute première ouverture n'est pas signalée.
 - **Une clôture ne se modifie pas et ne s'efface pas.** PostgreSQL le refuse. On ajoute une explication.
 - **Un mois de caisses reste sur l'appareil.** Au-delà, « Voir plus ancien » les demande au serveur.
 
-## Comment elle se branche sur les ventes
+## Comment elle se branche sur les autres modules
 
-Pas une ligne du module Ventes n'a changé. La caisse écoute deux annonces :
+La caisse écoute des annonces, sans que Ventes ni Dépenses sachent qu'elle existe :
 
-| Annonce de Ventes | Ce que fait la caisse |
+| Annonce | Ce que fait la caisse |
 | --- | --- |
 | `vente.validee` | note une entrée d'argent |
 | `vente.annulee` | note une sortie d'argent |
+| `depense.validee`, `remise.validee` | note une sortie d'argent, sauf « Hors caisse » |
+| `depense.annulee`, `remise.annulee` | note une entrée d'argent, sauf « Hors caisse » |
 
 Ces notes sont les *mouvements* (`modules/caisse/abonnes.py`). L'écart n'est jamais enregistré : il est recalculé à partir d'eux, ce qui permet à une vente en retard de le corriger.
 
-Le module Dépenses fera pareil : il annoncera `depense.validee`, et la caisse gagnera un abonné de plus. Les acomptes des commandes viendront par `paiement.recu`.
+Dépenses peut rester éteint : la caisse marche sans lui. Les acomptes des commandes viendront par `paiement.recu`.
 
 La caisse annonce `caisse.ouverte` et `caisse.cloturee`, pour les futures notifications et la trésorerie. L'écart de `caisse.cloturee` est celui connu à cet instant.
 
 ## Pas encore là
 
-- **Les sorties d'argent autres qu'une annulation** : achat de toner, argent remis au propriétaire. En attendant le module Dépenses, elles apparaissent comme un manque, à expliquer à la clôture.
 - L'alerte envoyée au propriétaire : l'écart est sur son écran d'accueil, mais aucun message ne part.
 - Une caisse par vendeur.

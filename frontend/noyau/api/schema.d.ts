@@ -104,6 +104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/depenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["depenses_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal": {
         parameters: {
             query?: never;
@@ -246,6 +263,19 @@ export interface components {
             boutique_id: string;
             fond: number;
         };
+        /**
+         * @description * `toner` - Toner et encre
+         *     * `papier` - Papier et fournitures
+         *     * `entretien` - Entretien et réparation
+         *     * `transport` - Transport
+         *     * `energie` - Électricité et internet
+         *     * `loyer` - Loyer
+         *     * `salaires` - Salaires
+         *     * `autre` - Autre
+         *     * `remise` - Argent remis au propriétaire
+         * @enum {string}
+         */
+        CategorieEnum: "toner" | "papier" | "entretien" | "transport" | "energie" | "loyer" | "salaires" | "autre" | "remise";
         Client: {
             /** Format: uuid */
             readonly id: string;
@@ -282,7 +312,46 @@ export interface components {
             nombre: number;
             montant: number;
         };
-        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"];
+        Depense: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            categorie: components["schemas"]["CategorieEnum"];
+            origine: components["schemas"]["OrigineEnum"];
+            /**
+             * Montant en FCFA
+             * Format: int64
+             */
+            montant: number;
+            description?: string;
+            /** Format: date-time */
+            readonly cree_le: string;
+            par: string;
+            annulation: components["schemas"]["DepenseAnnulation"] | null;
+        };
+        DepenseAnnulation: {
+            motif: string;
+            par: string;
+            /** Format: date-time */
+            readonly cree_le: string;
+        };
+        DepenseAnnulerRequest: {
+            /** Format: uuid */
+            id: string;
+            motif: string;
+        };
+        DepenseCreerRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            boutique_id: string;
+            categorie: components["schemas"]["CategorieEnum"];
+            origine: components["schemas"]["OrigineEnum"];
+            montant: number;
+            description: string;
+        };
+        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"];
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -321,6 +390,7 @@ export interface components {
         LigneCaisse: {
             moyen: components["schemas"]["ModePaiementEnum"];
             attendu: number;
+            sorti: number;
             compte: number | null;
             ecart: number | null;
         };
@@ -363,6 +433,14 @@ export interface components {
             /** Format: date-time */
             cree_le: string;
         };
+        /**
+         * @description * `especes` - Espèces
+         *     * `orange_money` - Orange Money
+         *     * `moov_money` - Moov Money
+         *     * `hors_caisse` - Hors caisse
+         * @enum {string}
+         */
+        OrigineEnum: "especes" | "orange_money" | "moov_money" | "hors_caisse";
         PageJournal: {
             suivante: number | null;
             entrees: components["schemas"]["EntreeAudit"][];
@@ -601,6 +679,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    depenses_list: {
+        parameters: {
+            query: {
+                mois: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Depense"][];
+                };
             };
         };
     };

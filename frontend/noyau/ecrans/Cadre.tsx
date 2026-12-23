@@ -39,14 +39,15 @@ export function Cadre({ children }: { children: ReactNode }) {
       <div className="flex flex-1 flex-col sm:flex-row">
         <nav
           aria-label="Menu"
-          className="fixed inset-x-0 bottom-0 z-10 flex border-t border-trait bg-carte sm:static sm:w-48 sm:flex-col sm:gap-1 sm:border-t-0 sm:border-r sm:p-2"
+          // Sur un petit téléphone, le menu défile de côté quand les modules sont nombreux.
+          className="fixed inset-x-0 bottom-0 z-10 flex overflow-x-auto border-t border-trait bg-carte sm:static sm:w-48 sm:flex-col sm:gap-1 sm:border-t-0 sm:border-r sm:p-2"
         >
           {liens.map(({ chemin: cible, libelle, icone: Icone }) => (
             <Link
               key={cible}
               href={cible}
               aria-current={chemin === cible ? "page" : undefined}
-              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs text-texte-secondaire aria-[current=page]:font-semibold aria-[current=page]:text-primaire sm:min-h-12 sm:flex-none sm:flex-row sm:justify-start sm:gap-3 sm:rounded-lg sm:px-3 sm:text-base sm:aria-[current=page]:bg-fond"
+              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1.5 text-xs text-texte-secondaire aria-[current=page]:font-semibold aria-[current=page]:text-primaire sm:min-h-12 sm:flex-none sm:flex-row sm:justify-start sm:gap-3 sm:rounded-lg sm:px-3 sm:text-base sm:aria-[current=page]:bg-fond"
             >
               <Icone aria-hidden className="size-5" />
               {libelle}

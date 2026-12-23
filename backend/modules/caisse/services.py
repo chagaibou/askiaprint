@@ -12,6 +12,9 @@ from .serializers import CaisseSerializer
 # Un mois de caisses reste sur l'appareil : il y en a une par jour, c'est peu.
 JOURS_SUR_L_APPAREIL = 31
 CAISSES_PAR_PAGE = 31
+# Les annonces de Dépenses. Une vente annulée fait aussi sortir de l'argent, mais elle
+# corrige une vente : elle se déduit de ce qui a été reçu.
+SORTIES = ("depense.validee", "depense.annulee", "remise.validee", "remise.annulee")
 
 
 def _sessions():
@@ -60,14 +63,28 @@ def decrire(session: Session) -> dict:
             ensuite = ensuite.filter(cree_le__lt=suivante.cree_le)
         comptes = {comptage.moyen: comptage.montant for comptage in cloture.comptages.all()}
 
-    attendus = dict(pendant.values_list("moyen").annotate(Sum("montant")))
-    attendus[Moyen.ESPECES] = attendus.get(Moyen.ESPECES, 0) + session.fond
+    cumuls = {
+        moyen: (total, -(sorti or 0))
+        for moyen, total, sorti in pendant.values_list("moyen").annotate(
+            total=Sum("montant"), sorti=Sum("montant", filter=Q(source_type__in=SORTIES))
+        )
+    }
     lignes = []
     for moyen in Moyen.values:
-        attendu = attendus.get(moyen, 0)
+        attendu, sorti = cumuls.get(moyen, (0, 0))
+        if moyen == Moyen.ESPECES:
+            attendu += session.fond
         compte = comptes.get(moyen, 0) if cloture else None
         ecart = compte - attendu if cloture else None
-        lignes.append({"moyen": moyen, "attendu": attendu, "compte": compte, "ecart": ecart})
+        lignes.append(
+            {
+                "moyen": moyen,
+                "attendu": attendu,
+                "sorti": sorti,
+                "compte": compte,
+                "ecart": ecart,
+            }
+        )
 
     vide = {"nombre": 0, "montant": 0}
     return CaisseSerializer(

@@ -14,6 +14,7 @@ import {
   lignesEnEcart,
   MOYENS,
   type Moyen,
+  totalSorti,
 } from "./donnees";
 import { decrireEcart, Ecarts } from "./Ecart";
 import { useCaisses } from "./useCaisses";
@@ -50,10 +51,11 @@ export function EcranCaisse() {
 }
 
 function CaisseEnCours({ caisse, onCloturer }: { caisse: CaisseAffichee; onCloturer?: () => void }) {
-  const recu = caisse.lignes.map(({ moyen, attendu }) => ({
+  const recu = caisse.lignes.map(({ moyen, attendu, sorti }) => ({
     moyen,
-    montant: moyen === "especes" ? attendu - caisse.fond : attendu,
+    montant: attendu + sorti - (moyen === "especes" ? caisse.fond : 0),
   }));
+  const sorti = totalSorti(caisse.lignes);
   const depuisHier = jourDe(caisse.ouverture.le) < jourDe(new Date());
   return (
     <Carte>
@@ -72,6 +74,11 @@ function CaisseEnCours({ caisse, onCloturer }: { caisse: CaisseAffichee; onClotu
           </div>
         ))}
       </dl>
+      {sorti > 0 && (
+        <p className="mt-3 border-t border-trait pt-3 text-sm">
+          Dépensé ou remis au propriétaire : <span className="font-medium">{formaterMontant(sorti)}</span>
+        </p>
+      )}
       <p className="mt-3 text-sm text-texte-secondaire">
         Ouverte par {caisse.ouverture.par} le {formaterDate(caisse.ouverture.le)}, avec{" "}
         {formaterMontant(caisse.fond)} en espèces.
@@ -108,8 +115,8 @@ function CaisseFermee({ precedente }: { precedente?: CaisseAffichee }) {
       <Statut ton="neutre">Caisse fermée</Statut>
       {precedente && precedente.caisse_fermee.nombre > 0 && (
         <p className="mt-2">
-          <OperationsCaisseFermee cumul={precedente.caisse_fermee} /> Les espèces reçues sont déjà dans la
-          caisse : compte-les avec le reste.
+          <OperationsCaisseFermee cumul={precedente.caisse_fermee} /> Compte les
+          espèces telles qu’elles sont maintenant.
         </p>
       )}
       {peut("caisse.ouvrir") && (
@@ -132,7 +139,7 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
   const [compare, setCompare] = useState(false);
   const [enCours, setEnCours] = useState(false);
 
-  // Recalculé à chaque affichage : une vente reçue pendant le comptage est prise en compte.
+  // Recalculé à chaque affichage : une vente ou une dépense reçue pendant le comptage est prise en compte.
   const lignes = caisse.lignes.map((ligne) => {
     const compte = comptes[ligne.moyen] ?? 0;
     return { ...ligne, compte, ecart: compte - ligne.attendu };
@@ -177,7 +184,7 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
             )}
             {etat === "hors_ligne" && (
               <p className="text-sm">
-                Hors ligne : les ventes faites sur un autre appareil peuvent manquer. L’écart sera recalculé quand elles
+                Hors ligne : les ventes et les dépenses faites sur un autre appareil peuvent manquer. L’écart sera recalculé quand elles
                 arriveront.
               </p>
             )}
@@ -193,7 +200,7 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
         ) : (
           <Carte className="space-y-4">
             <p className="text-sm text-texte-secondaire">
-              Compte d’abord. L’application compare ensuite avec les ventes.
+              Compte d’abord. L’application compare ensuite avec les ventes et les dépenses.
             </p>
             {MOYENS.map(({ code, libelle }) => (
               <ChampMontant
@@ -206,7 +213,8 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
               />
             ))}
             <p className="text-sm text-texte-secondaire">
-              Pour Orange Money et Moov Money, additionne les paiements reçus depuis l’ouverture.
+              Pour Orange Money et Moov Money, additionne les paiements reçus depuis l’ouverture, moins ce que tu as
+              dépensé avec.
             </p>
             <div className="flex flex-wrap gap-2">
               <Bouton type="submit">Comparer avec les ventes</Bouton>
@@ -223,10 +231,12 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
 
 function Tableau({ lignes }: { lignes: Caisse["lignes"] }) {
   // Un moyen de paiement qui n'a pas servi n'apprend rien.
-  const utiles = lignes.filter(({ moyen, attendu, compte }) => moyen === "especes" || attendu || compte);
+  const utiles = lignes.filter(
+    ({ moyen, attendu, sorti, compte }) => moyen === "especes" || attendu || sorti || compte,
+  );
   return (
     <ul className="divide-y divide-trait">
-      {utiles.map(({ moyen, attendu, compte, ecart }) => (
+      {utiles.map(({ moyen, attendu, sorti, compte, ecart }) => (
         <li key={moyen} className="py-2 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <p className="font-medium">{libelleMoyen(moyen)}</p>
@@ -242,6 +252,11 @@ function Tableau({ lignes }: { lignes: Caisse["lignes"] }) {
               <dd className="font-medium">{formaterMontant(attendu)}</dd>
             </div>
           </dl>
+          {sorti > 0 && (
+            <p className="mt-1 text-sm text-texte-secondaire">
+              {formaterMontant(sorti)} dépensés ou remis au propriétaire, déjà déduits.
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -401,7 +416,7 @@ function LigneCaisse({
 function OperationsCaisseFermee({ cumul: { nombre, montant } }: { cumul: Caisse["caisse_fermee"] }) {
   return (
     <>
-      {nombre > 1 ? `${nombre} ventes ou annulations faites` : "1 vente ou annulation faite"} ensuite, caisse fermée (
+      {nombre > 1 ? `${nombre} opérations faites` : "1 opération faite"} ensuite, caisse fermée (
       {formaterMontant(montant)}).
     </>
   );

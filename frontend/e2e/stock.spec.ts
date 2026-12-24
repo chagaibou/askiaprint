@@ -19,8 +19,9 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   // Un papier, avec deux rames au départ, et la prestation qui le consomme.
   await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("button", { name: "Ajouter" }).click();
-  await page.getByLabel("Nom").fill(papier);
-  await page.getByRole("group", { name: "Présent maintenant" }).getByLabel("Rames de 500").fill("2");
+  await page.getByLabel("Nom", { exact: true }).fill(papier);
+  await page.getByRole("group", { name: "Présent maintenant" }).getByLabel("Nombre de rames (1 rame = 500 feuilles)").fill("2");
+  await expect(page.getByText(/^Total : 1\s000 feuilles$/).first()).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("button", { name: papier })).toContainText("2 rames");
   await page.getByRole("button", { name: /^(Régler|Voir)$/ }).click();
@@ -35,7 +36,7 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   await page.goto("/stock");
   await page.getByRole("button", { name: papier }).click();
   await page.getByRole("button", { name: "Noter un achat" }).click();
-  await page.getByLabel("Rames de 500").fill("10");
+  await page.getByLabel("Nombre de rames").fill("10");
   await page.getByLabel("Prix total, en FCFA").fill("25000");
   await expect(page.getByText(/Soit 2\s500\sFCFA par rame/)).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer" }).click();
@@ -66,7 +67,7 @@ test("acheter, vendre et compter du papier sans internet garde stock, dépenses 
   await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("button", { name: papier }).click();
   await page.getByRole("button", { name: "Compter", exact: true }).click();
-  await page.getByLabel("Rames de 500").fill("11");
+  await page.getByLabel("Nombre de rames").fill("11");
   await page.getByLabel("Feuilles en plus").fill("450");
   await page.getByRole("button", { name: "Comparer" }).click();
   await expect(page.getByText("Manque 10 feuilles")).toBeVisible();
@@ -107,15 +108,15 @@ test("une reliure sort ses plastiques et son anneau, la colle se suit par compta
   const ajouter = async (famille: string, nom: string, champ: string, quantite: string) => {
     await page.getByRole("button", { name: "Ajouter" }).click();
     await page.getByRole("button", { name: famille, exact: true }).click();
-    await page.getByLabel("Nom").fill(nom);
+    await page.getByLabel("Nom", { exact: true }).fill(nom);
     await page.getByRole("group", { name: "Présent maintenant" }).getByLabel(champ).fill(quantite);
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByRole("button", { name: nom })).toBeVisible();
   };
   const [plastique, anneau, colle] = ["Plastique", "Anneau", "Colle"].map((nom) => `${nom} ${suffixe}`);
-  await ajouter("Reliure", plastique, "Boîtes de 100", "2");
-  await ajouter("Reliure", anneau, "Boîtes de 100", "1");
-  await ajouter("Colles et accessoires", colle, "Tubes", "5");
+  await ajouter("Reliure", plastique, "Nombre de boîtes", "2");
+  await ajouter("Reliure", anneau, "Nombre de boîtes", "1");
+  await ajouter("Colles et accessoires", colle, "Nombre de tubes", "5");
 
   await page.getByRole("button", { name: /^(Régler|Voir)$/ }).click();
   await page.getByRole("button", { name: reliure }).click();
@@ -137,7 +138,7 @@ test("une reliure sort ses plastiques et son anneau, la colle se suit par compta
 
   await page.getByRole("button", { name: colle }).click();
   await page.getByRole("button", { name: "Compter", exact: true }).click();
-  await page.getByLabel("Tubes").fill("3");
+  await page.getByLabel("Nombre de tubes").fill("3");
   await page.getByRole("button", { name: "Comparer" }).click();
   await expect(page.getByText("Utilisé : 2 tubes")).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer le comptage" }).click();

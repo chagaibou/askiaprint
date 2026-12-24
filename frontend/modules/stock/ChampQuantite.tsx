@@ -32,14 +32,16 @@ export function ChampQuantite({
     onValeur(nouveauxLots === "" && nouvellesUnites === "" ? null : total);
   }
 
-  const nomUnites = majuscule(UNITES[mesure.unite].plusieurs);
+  const unite = UNITES[mesure.unite];
+  const lot = CONDITIONNEMENTS[mesure.conditionnement];
+  const total = Number(lots) * par + Number(unites);
   return (
     <fieldset>
       <legend className="mb-1 text-sm font-medium">{legende}</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 items-end gap-2">
         {enLots && (
           <Champ
-            libelle={`${majuscule(CONDITIONNEMENTS[mesure.conditionnement].plusieurs)} de ${par.toLocaleString("fr-FR")}`}
+            libelle={`Nombre de ${lot.plusieurs} (1\u00a0${lot.un} = ${par.toLocaleString("fr-FR")} ${unite.plusieurs})`}
             inputMode="numeric"
             autoComplete="off"
             value={lots}
@@ -48,7 +50,7 @@ export function ChampQuantite({
           />
         )}
         <Champ
-          libelle={enLots ? `${nomUnites} en plus` : nomUnites}
+          libelle={enLots ? `${majuscule(unite.plusieurs)} en plus` : `Nombre de ${unite.plusieurs}`}
           inputMode="numeric"
           autoComplete="off"
           value={unites}
@@ -56,6 +58,11 @@ export function ChampQuantite({
           autoFocus={autoFocus && !enLots}
         />
       </div>
+      {enLots && (lots !== "" || unites !== "") && (
+        <p className="mt-1 text-sm text-texte-secondaire" aria-live="polite">
+          Total : {total.toLocaleString("fr-FR")} {total > 1 ? unite.plusieurs : unite.un}
+        </p>
+      )}
     </fieldset>
   );
 }

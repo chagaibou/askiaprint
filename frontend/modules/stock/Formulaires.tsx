@@ -197,6 +197,7 @@ export function FormulaireArticle({ article, onFermer }: { article: ArticleAffic
             depart={seuil}
             onValeur={setSeuil}
           />
+          <Aide>À partir de ce niveau, l’article s’affiche «&nbsp;Bientôt fini&nbsp;». Laisse vide pour ne pas être prévenu.</Aide>
         </>
       )}
       {article && (

@@ -55,7 +55,7 @@ name = "Les versions s'empilent dans un seul sens"
 type = "layers"
 containers = ["modules"]
 # « | » : deux modules du même étage qui ne se connaissent pas.
-layers = ["caisse | stock", "ventes | depenses", "catalogue | clients"]
+layers = ["tableau", "caisse | stock", "ventes | depenses", "catalogue | clients"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]

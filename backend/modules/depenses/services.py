@@ -1,9 +1,9 @@
 """Service public du module Dépenses : la seule porte d'entrée pour les autres modules."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from . import operations
@@ -19,6 +19,7 @@ __all__ = [
     "lister_depenses_du_mois",
     "lister_depenses_recentes",
     "noter_depense",
+    "resumer_depenses",
 ]
 
 # De quoi afficher le mois en cours sans internet, même le 31.
@@ -59,3 +60,23 @@ def lister_depenses_recentes(modifies_depuis=None) -> list[dict]:
         {**DepenseSerializer(depense).data, "expire_le": (depense.cree_le + duree).isoformat()}
         for depense in depenses
     ]
+
+
+def resumer_depenses(debut: datetime, fin: datetime) -> dict:
+    """Les dépenses d'une période, `fin` non comprise.
+
+    Même règle que `resumer` dans l'application : une dépense annulée ne compte pas, et
+    l'argent remis au propriétaire compte à part.
+    """
+    valides = Depense.objects.filter(cree_le__gte=debut, cree_le__lt=fin, annulation__isnull=True)
+    charges = valides.exclude(categorie=Categorie.REMISE)
+    cumul = charges.aggregate(total=Sum("montant"), nombre=Count("id"))
+    remis = valides.filter(categorie=Categorie.REMISE).aggregate(total=Sum("montant"))
+    return {
+        "total": cumul["total"] or 0,
+        "nombre": cumul["nombre"],
+        "remis": remis["total"] or 0,
+        "par_categorie": list(
+            charges.values("categorie").annotate(total=Sum("montant")).order_by("-total")
+        ),
+    }

@@ -283,6 +283,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/References'
           description: ''
+  /api/v1/tableau/:
+    get:
+      operationId: tableau_retrieve
+      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: query
+        name: periode
+        schema:
+          enum:
+          - jour
+          - semaine
+          - mois
+          - mois_dernier
+          type: string
+          minLength: 1
+        description: |-
+          * `jour` - Aujourd'hui
+          * `semaine` - 7 derniers jours
+          * `mois` - Ce mois
+          * `mois_dernier` - Mois dernier
+        required: true
+      tags:
+      - tableau
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tableau'
+          description: ''
   /api/v1/ventes/:
     get:
       operationId: ventes_list
@@ -360,6 +392,21 @@ components:
       - cree_le
       - motif
       - par
+    Annulations:
+      type: object
+      properties:
+        nombre:
+          type: integer
+        montant:
+          type: integer
+        dernieres:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vente'
+      required:
+      - dernieres
+      - montant
+      - nombre
     Appareil:
       type: object
       properties:
@@ -500,6 +547,18 @@ components:
       - nom
       - seuil
       - version
+    Avant:
+      type: object
+      description: La période d'avant, sur la même durée.
+      properties:
+        ventes:
+          type: integer
+        depenses:
+          type: integer
+          nullable: true
+      required:
+      - depenses
+      - ventes
     Caisse:
       type: object
       properties:
@@ -586,6 +645,28 @@ components:
       - boutique_id
       - fond
       - id
+    CaissePeriode:
+      type: object
+      properties:
+        clotures:
+          type: integer
+        en_ecart:
+          type: array
+          items:
+            $ref: '#/components/schemas/Caisse'
+      required:
+      - clotures
+      - en_ecart
+    CategorieDepenses:
+      type: object
+      properties:
+        categorie:
+          $ref: '#/components/schemas/CategorieEnum'
+        total:
+          type: integer
+      required:
+      - categorie
+      - total
     CategorieEnum:
       enum:
       - toner
@@ -915,6 +996,24 @@ components:
       - description
       - id
       - origine
+    DepensesPeriode:
+      type: object
+      properties:
+        total:
+          type: integer
+        nombre:
+          type: integer
+        remis:
+          type: integer
+        par_categorie:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategorieDepenses'
+      required:
+      - nombre
+      - par_categorie
+      - remis
+      - total
     DonneesOperationRequest:
       oneOf:
       - $ref: '#/components/schemas/ClientCreerRequest'
@@ -1001,6 +1100,20 @@ components:
         * `reliure` - Reliure
         * `encre` - Toner et encre
         * `fourniture` - Colles et accessoires
+    JourVentes:
+      type: object
+      properties:
+        jour:
+          type: string
+          format: date
+        total:
+          type: integer
+        nombre:
+          type: integer
+      required:
+      - jour
+      - nombre
+      - total
     Ligne:
       type: object
       properties:
@@ -1149,6 +1262,16 @@ components:
         * `especes` - Espèces
         * `orange_money` - Orange Money
         * `moov_money` - Moov Money
+    ModeVentes:
+      type: object
+      properties:
+        mode_paiement:
+          $ref: '#/components/schemas/ModePaiementEnum'
+        total:
+          type: integer
+      required:
+      - mode_paiement
+      - total
     Moi:
       type: object
       properties:
@@ -1342,6 +1465,23 @@ components:
       - nom
       - prix_unitaire
       - version
+    PrestationVendue:
+      type: object
+      properties:
+        prestation_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        quantite:
+          type: integer
+        total:
+          type: integer
+      required:
+      - nom
+      - prestation_id
+      - quantite
+      - total
     ReferenceNommee:
       type: object
       properties:
@@ -1566,6 +1706,41 @@ components:
       description: |-
         * `appliquee` - Appliquée
         * `refusee` - Refusée
+    StockPeriode:
+      type: object
+      properties:
+        comptages_en_ecart:
+          type: array
+          items:
+            $ref: '#/components/schemas/Saisie'
+      required:
+      - comptages_en_ecart
+    Tableau:
+      type: object
+      description: 'Une partie vide (`null`) : son module n''est pas allumé.'
+      properties:
+        ventes:
+          $ref: '#/components/schemas/VentesPeriode'
+        depenses:
+          allOf:
+          - $ref: '#/components/schemas/DepensesPeriode'
+          nullable: true
+        caisse:
+          allOf:
+          - $ref: '#/components/schemas/CaissePeriode'
+          nullable: true
+        stock:
+          allOf:
+          - $ref: '#/components/schemas/StockPeriode'
+          nullable: true
+        avant:
+          $ref: '#/components/schemas/Avant'
+      required:
+      - avant
+      - caisse
+      - depenses
+      - stock
+      - ventes
     UniteEnum:
       enum:
       - feuille
@@ -1584,6 +1759,26 @@ components:
         * `flacon` - Flacon
         * `rouleau` - Rouleau
         * `cartouche` - Cartouche
+    Vendeur:
+      type: object
+      properties:
+        total:
+          type: integer
+        nombre:
+          type: integer
+        prix_changes:
+          type: integer
+          description: Nombre de ventes à un autre prix.
+        ecart_tarifs:
+          type: integer
+        nom:
+          type: string
+      required:
+      - ecart_tarifs
+      - nom
+      - nombre
+      - prix_changes
+      - total
     Vente:
       type: object
       properties:
@@ -1668,6 +1863,56 @@ components:
       - lignes
       - mode_paiement
       - reference_externe
+    VentesPeriode:
+      type: object
+      description: Les ventes annulées ne comptent dans aucun chiffre, sauf `annulations`.
+      properties:
+        total:
+          type: integer
+        nombre:
+          type: integer
+        prix_changes:
+          type: integer
+          description: Nombre de ventes à un autre prix.
+        ecart_tarifs:
+          type: integer
+        par_mode:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModeVentes'
+        par_jour:
+          type: array
+          items:
+            $ref: '#/components/schemas/JourVentes'
+        par_prestation:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrestationVendue'
+        par_vendeur:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vendeur'
+        sous_minimum:
+          type: integer
+          description: Nombre de ventes sous le prix minimum.
+        dernieres_a_prix_change:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vente'
+        annulations:
+          $ref: '#/components/schemas/Annulations'
+      required:
+      - annulations
+      - dernieres_a_prix_change
+      - ecart_tarifs
+      - nombre
+      - par_jour
+      - par_mode
+      - par_prestation
+      - par_vendeur
+      - prix_changes
+      - sous_minimum
+      - total
   securitySchemes:
     cookieAuth:
       type: apiKey

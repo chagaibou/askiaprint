@@ -245,6 +245,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tableau/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        get: operations["tableau_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ventes/": {
         parameters: {
             query?: never;
@@ -283,6 +300,11 @@ export interface components {
             par: string;
             /** Format: date-time */
             readonly cree_le: string;
+        };
+        Annulations: {
+            nombre: number;
+            montant: number;
+            dernieres: components["schemas"]["Vente"][];
         };
         Appareil: {
             /** Format: uuid */
@@ -332,6 +354,11 @@ export interface components {
             actif: boolean;
             version: number;
         };
+        /** @description La période d'avant, sur la même durée. */
+        Avant: {
+            ventes: number;
+            depenses: number | null;
+        };
         Caisse: {
             /** Format: uuid */
             id: string;
@@ -362,6 +389,14 @@ export interface components {
             /** Format: uuid */
             boutique_id: string;
             fond: number;
+        };
+        CaissePeriode: {
+            clotures: number;
+            en_ecart: components["schemas"]["Caisse"][];
+        };
+        CategorieDepenses: {
+            categorie: components["schemas"]["CategorieEnum"];
+            total: number;
         };
         /**
          * @description * `toner` - Toner et encre
@@ -494,6 +529,12 @@ export interface components {
             origine: components["schemas"]["OrigineEnum"];
             description: string;
         };
+        DepensesPeriode: {
+            total: number;
+            nombre: number;
+            remis: number;
+            par_categorie: components["schemas"]["CategorieDepenses"][];
+        };
         DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"] | components["schemas"]["ArticleCreerRequest"] | components["schemas"]["ArticleModifierRequest"] | components["schemas"]["CompositionDefinirRequest"] | components["schemas"]["AchatCreerRequest"] | components["schemas"]["SortieCreerRequest"] | components["schemas"]["ComptageCreerRequest"] | components["schemas"]["SaisieAnnulerRequest"];
         EntreeAudit: {
             /** Format: uuid */
@@ -525,6 +566,12 @@ export interface components {
          * @enum {string}
          */
         FamilleEnum: "papier" | "reliure" | "encre" | "fourniture";
+        JourVentes: {
+            /** Format: date */
+            jour: string;
+            total: number;
+            nombre: number;
+        };
         Ligne: {
             /** Format: uuid */
             prestation_id: string;
@@ -578,6 +625,10 @@ export interface components {
          * @enum {string}
          */
         ModePaiementEnum: "especes" | "orange_money" | "moov_money";
+        ModeVentes: {
+            mode_paiement: components["schemas"]["ModePaiementEnum"];
+            total: number;
+        };
         Moi: {
             /** Format: uuid */
             id: string;
@@ -646,6 +697,13 @@ export interface components {
             favori: boolean;
             actif: boolean;
             version: number;
+        };
+        PrestationVendue: {
+            /** Format: uuid */
+            prestation_id: string;
+            nom: string;
+            quantite: number;
+            total: number;
         };
         ReferenceNommee: {
             /** Format: uuid */
@@ -751,6 +809,17 @@ export interface components {
          * @enum {string}
          */
         StatutEnum: "appliquee" | "refusee";
+        StockPeriode: {
+            comptages_en_ecart: components["schemas"]["Saisie"][];
+        };
+        /** @description Une partie vide (`null`) : son module n'est pas allumé. */
+        Tableau: {
+            ventes: components["schemas"]["VentesPeriode"];
+            depenses: components["schemas"]["DepensesPeriode"] | null;
+            caisse: components["schemas"]["CaissePeriode"] | null;
+            stock: components["schemas"]["StockPeriode"] | null;
+            avant: components["schemas"]["Avant"];
+        };
         /**
          * @description * `feuille` - Feuille
          *     * `piece` - Pièce
@@ -762,6 +831,14 @@ export interface components {
          * @enum {string}
          */
         UniteEnum: "feuille" | "piece" | "tube" | "pot" | "flacon" | "rouleau" | "cartouche";
+        Vendeur: {
+            total: number;
+            nombre: number;
+            /** @description Nombre de ventes à un autre prix. */
+            prix_changes: number;
+            ecart_tarifs: number;
+            nom: string;
+        };
         Vente: {
             /** Format: uuid */
             readonly id: string;
@@ -794,6 +871,22 @@ export interface components {
             mode_paiement: components["schemas"]["ModePaiementEnum"];
             reference_externe: string;
             lignes: components["schemas"]["LigneCreerRequest"][];
+        };
+        /** @description Les ventes annulées ne comptent dans aucun chiffre, sauf `annulations`. */
+        VentesPeriode: {
+            total: number;
+            nombre: number;
+            /** @description Nombre de ventes à un autre prix. */
+            prix_changes: number;
+            ecart_tarifs: number;
+            par_mode: components["schemas"]["ModeVentes"][];
+            par_jour: components["schemas"]["JourVentes"][];
+            par_prestation: components["schemas"]["PrestationVendue"][];
+            par_vendeur: components["schemas"]["Vendeur"][];
+            /** @description Nombre de ventes sous le prix minimum. */
+            sous_minimum: number;
+            dernieres_a_prix_change: components["schemas"]["Vente"][];
+            annulations: components["schemas"]["Annulations"];
         };
     };
     responses: never;
@@ -1088,6 +1181,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["References"];
+                };
+            };
+        };
+    };
+    tableau_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `jour` - Aujourd'hui
+                 *     * `semaine` - 7 derniers jours
+                 *     * `mois` - Ce mois
+                 *     * `mois_dernier` - Mois dernier
+                 */
+                periode: "jour" | "semaine" | "mois" | "mois_dernier";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tableau"];
                 };
             };
         };

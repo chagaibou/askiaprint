@@ -2,13 +2,14 @@
 
 Logiciel de gestion d'imprimerie : ventes, caisse et stock, même sans connexion internet.
 
-Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue, Ventes, Dépenses, Caisse et Stock, et de quoi lancer le tout sur un ordinateur ou un serveur.
+Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients, Catalogue, Ventes, Dépenses, Caisse, Stock et Tableau de bord, et de quoi lancer le tout sur un ordinateur ou un serveur.
 
 - [Comprendre le socle](docs/comprendre-le-socle.md) : noyau, modules et événements, expliqués avec des exemples d'imprimerie
 - [La vente au comptoir](docs/vente-au-comptoir.md) : ce que fait l'écran, qui peut quoi, et ce que la caisse et le stock reçoivent
 - [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
 - [Les dépenses](docs/depenses.md) : noter un achat ou de l'argent remis au propriétaire
 - [Le stock](docs/stock.md) : acheter, compter, et voir ce qui manque
+- [Le tableau de bord](docs/tableau-de-bord.md) : ce que voit le propriétaire, et comment lire les chiffres
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Essayer AskiaPrint sans rien installer
@@ -43,6 +44,7 @@ Une imprimerie créée avant l'arrivée d'un module doit l'allumer. Allumer Cais
 docker compose exec backend python manage.py activer_module caisse --organisation <identifiant>
 docker compose exec backend python manage.py activer_module depenses --organisation <identifiant>
 docker compose exec backend python manage.py activer_module stock --organisation <identifiant>
+docker compose exec backend python manage.py activer_module tableau --organisation <identifiant>
 ```
 
 ## Vérifier le code
@@ -79,7 +81,7 @@ Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'u
 ```
 backend/
   noyau/       organisations, identité, audit, événements, synchronisation
-  modules/     un dossier par module métier (caisse, catalogue, clients, depenses, stock, ventes)
+  modules/     un dossier par module métier (caisse, catalogue, clients, depenses, stock, tableau, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants
   modules/     les écrans de chaque module

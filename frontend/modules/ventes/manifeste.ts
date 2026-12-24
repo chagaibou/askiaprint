@@ -1,7 +1,7 @@
 import { ReceiptText, ShoppingCart } from "lucide-react";
 import { formaterMontant } from "@/noyau/format";
 import type { ManifesteModule } from "@/noyau/modules";
-import { aPrixChange, calculerTotal, libelleMode, type Vente } from "./donnees";
+import { aPrixChange, calculerMontants, libelleMode, type Vente } from "./donnees";
 import { EcranVendre } from "./EcranVendre";
 import { EcranVentes } from "./EcranVentes";
 import { TuileVentes } from "./TuileVentes";
@@ -27,7 +27,8 @@ export const VENTES: ManifesteModule = {
   tuiles: [{ code: "ventes.jour", permission: "ventes.voir", composant: TuileVentes }],
   operations: {
     "vente.creer": {
-      libelle: ({ donnees }) => `Vente de ${formaterMontant(calculerTotal(donnees.lignes as Vente["lignes"]))}`,
+      libelle: ({ donnees }) =>
+        `Vente de ${formaterMontant(calculerMontants(donnees.lignes as Vente["lignes"], Number(donnees.taux_tva ?? 0)).total)}`,
       lienCorrection: (operation) => `/vendre?reprendre=${operation.id}`,
     },
     "vente.annuler": { libelle: ({ donnees }) => `Annulation d’une vente : ${donnees.motif}` },
@@ -38,6 +39,9 @@ export const VENTES: ManifesteModule = {
       "vente.annuler": "a annulé une vente",
     },
     champs: {
+      numero: "Reçu n°",
+      numero_provisoire: "Numéro provisoire",
+      montant_tva: { libelle: "Dont TVA", ecrire: (valeur) => formaterMontant(Number(valeur)) },
       total: { libelle: "Total", ecrire: (valeur) => formaterMontant(Number(valeur)) },
       mode_paiement: { libelle: "Payé en", ecrire: libelleMode },
       reference_externe: "Numéro de transaction",

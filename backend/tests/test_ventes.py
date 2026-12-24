@@ -5,10 +5,12 @@ import pytest
 from django.db import transaction
 from django.utils import timezone
 
+from modules.caisse.models import Mouvement
 from modules.catalogue.models import Prestation
 from modules.ventes.models import Annulation, Ligne, Vente
 from noyau.audit.models import EntreeAudit
 from noyau.evenements.models import Evenement
+from noyau.numerotation.services import numero_suivant
 from noyau.organisations.models import Boutique
 from noyau.registre import Role
 
@@ -304,3 +306,46 @@ def test_le_minimum_est_facultatif_et_sous_le_prix_de_depart(askia):
     askia.envoyer(modification(copie, version=2, prix_minimum=None))
     with askia.contexte():
         assert Prestation.objects.get().prix_minimum is None
+
+
+def test_les_recus_se_suivent_meme_apres_un_refus(askia, autre):
+    copie = nouvelle_prestation()
+    refusee = nouvelle_vente(askia, ligne(copie), boutique_id=str(uuid.uuid4()))
+    # Le stock ou la caisse peut refuser après l'attribution du numéro : on le rejoue ici.
+    askia.envoyer(copie, nouvelle_vente(askia, ligne(copie), numero_appareil=1), refusee)
+    with askia.contexte(), pytest.raises(RuntimeError), transaction.atomic():
+        assert numero_suivant("recu") == 2
+        raise RuntimeError
+    premiere = nouvelle_vente(askia, ligne(copie), numero_appareil=2)
+    askia.envoyer(premiere, annulation(premiere), nouvelle_vente(askia, ligne(copie)))
+    lues = sorted(ventes_du_jour(askia), key=lambda v: v["numero"])
+    assert [(v["numero"], v["numero_provisoire"]) for v in lues] == [
+        (1, "T1-000001"),
+        (2, "T1-000002"),
+        (3, None),  # appareil pas encore mis à jour
+    ]
+    assert lues[1]["annulation"]
+
+    # Chaque imprimerie a sa propre suite.
+    affiche = nouvelle_prestation("Affiche")
+    autre.envoyer(affiche, nouvelle_vente(autre, ligne(affiche)))
+    assert [v["numero"] for v in ventes_du_jour(autre)] == [1]
+
+
+def test_la_tva_s_ajoute_seulement_si_on_la_demande(askia):
+    copie = nouvelle_prestation(prix=25)
+    sans = nouvelle_vente(askia, ligne(copie, 40))
+    avec = nouvelle_vente(askia, ligne(copie, 40), ligne(copie, 1), taux_tva=18)
+    inconnue = nouvelle_vente(askia, ligne(copie), taux_tva=12)
+    reponse = askia.envoyer(copie, sans, avec, inconnue)
+    assert [statut for statut, _ in resultats(reponse)] == ["appliquee"] * 3 + ["refusee"]
+    lues = {v["id"]: v for v in ventes_du_jour(askia)}
+    lue = lues[sans["donnees"]["id"]]
+    assert (lue["total"], lue["montant_tva"], lue["lignes"][0]["taux_tva"]) == (1000, 0, 0)
+    lue = lues[avec["donnees"]["id"]]
+    # 1 025 x 18 % = 184,5 : arrondi au franc supérieur.
+    assert (lue["total"], lue["montant_tva"]) == (1210, 185)
+    assert [(x["montant"], x["taux_tva"]) for x in lue["lignes"]] == [(1000, 18), (25, 18)]
+    with askia.contexte():
+        # La caisse encaisse ce que le client a vraiment payé.
+        assert set(Mouvement.objects.values_list("montant", flat=True)) == {1000, 1210}

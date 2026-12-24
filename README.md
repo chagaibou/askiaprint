@@ -78,7 +78,7 @@ Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'u
 
 ```
 backend/
-  noyau/       organisations, identité, audit, événements, synchronisation
+  noyau/       organisations, identité, audit, événements, synchronisation, numérotation
   modules/     un dossier par module métier (caisse, catalogue, clients, depenses, stock, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants

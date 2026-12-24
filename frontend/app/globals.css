@@ -22,6 +22,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* À l'impression, seul le document sort : le cadre et les boutons portent `print:hidden`. */
+@media print {
+  @page {
+    margin: 5mm;
+  }
+  body {
+    background: none;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--color-primaire);
   outline-offset: 2px;

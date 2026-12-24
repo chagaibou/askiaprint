@@ -10,8 +10,18 @@ import { usePrestations } from "@/modules/catalogue/usePrestations";
 import type { Schemas } from "@/noyau/api/client";
 import { formaterMontant } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
-import { Bouton, Carte, Champ, Choix, PaveNumerique, Titre, Vide } from "@/noyau/ui";
-import { calculerTotal, estSousMinimum, libelleMode, type ModePaiement, MODES, MAXIMUMS, saisirChiffres } from "./donnees";
+import { Bouton, Carte, Case, Champ, Choix, PaveNumerique, Titre, Vide } from "@/noyau/ui";
+import {
+  calculerMontants,
+  estSousMinimum,
+  libelleMode,
+  type ModePaiement,
+  MODES,
+  MAXIMUMS,
+  saisirChiffres,
+  TAUX_TVA,
+  type TauxTva,
+} from "./donnees";
 
 interface LigneTicket {
   prestation_id: string;
@@ -29,9 +39,12 @@ interface Depart {
   lignes: LigneTicket[];
   mode: ModePaiement;
   reference: string;
+  taux: TauxTva;
+  /** Déjà imprimé pour le client, si la vente est à corriger : il ne doit pas changer. */
+  numero?: number | null;
 }
 
-const VIDE: Depart = { lignes: [], mode: "especes", reference: "" };
+const VIDE: Depart = { lignes: [], mode: "especes", reference: "", taux: 0 };
 const LIGNES_MAX = 50; // Même limite que le serveur.
 
 export function EcranVendre() {
@@ -62,6 +75,8 @@ export function EcranVendre() {
         }),
         mode: saisie.mode_paiement,
         reference: saisie.reference_externe,
+        taux: saisie.taux_tva ?? 0,
+        numero: saisie.numero_appareil,
       }}
       apresEncaissement={async () => {
         await base.operations.where("id").equals(refusee.id).delete();
@@ -80,7 +95,7 @@ function Comptoir({
   depart: Depart;
   apresEncaissement?: () => Promise<void>;
 }) {
-  const { moi, peut, ecrire } = useSession();
+  const { moi, peut, ecrire, prochainNumero } = useSession();
   const [lignes, setLignes] = useState(depart.lignes);
   const [choisie, setChoisie] = useState<string | null>(depart.lignes[0]?.prestation_id ?? null);
   const [champ, setChamp] = useState<ChampLigne>("quantite");
@@ -88,16 +103,17 @@ function Comptoir({
   const [aRemplacer, setARemplacer] = useState(true);
   const [mode, setMode] = useState(depart.mode);
   const [reference, setReference] = useState(depart.reference);
+  const [taux, setTaux] = useState(depart.taux);
   // Sur un téléphone, on voit soit les prestations, soit le ticket.
   const [surTicket, setSurTicket] = useState(depart.lignes.length > 0);
   const [recherche, setRecherche] = useState("");
   const [enCours, setEnCours] = useState(false);
-  const [message, setMessage] = useState("");
+  const [encaissee, setEncaissee] = useState<{ id: string; message: string } | null>(null);
   const [erreur, setErreur] = useState("");
 
   const enVente = prestations.filter((prestation) => prestation.actif);
   const trouvees = chercherPrestations(enVente, recherche);
-  const total = calculerTotal(lignes);
+  const { tva, total } = calculerMontants(lignes, taux);
   const interdit = !peut("ventes.sous_minimum") && lignes.some(estSousMinimum);
   const complet = lignes.length > 0 && lignes.every((ligne) => ligne.quantite > 0 && ligne.prix_unitaire > 0);
 
@@ -108,7 +124,7 @@ function Comptoir({
   }
 
   function toucher({ id, nom, prix_unitaire, prix_minimum }: PrestationAffichee) {
-    setMessage("");
+    setEncaissee(null);
     if (!lignes.some((ligne) => ligne.prestation_id === id)) {
       if (lignes.length >= LIGNES_MAX) return setErreur(`Un ticket contient ${LIGNES_MAX} prestations au maximum.`);
       setLignes([...lignes, { prestation_id: id, nom, prix_unitaire, tarif: prix_unitaire, prix_minimum, quantite: 1 }]);
@@ -135,19 +151,23 @@ function Comptoir({
   async function encaisser() {
     setEnCours(true);
     setErreur("");
+    const id = crypto.randomUUID();
     try {
       await ecrire("vente.creer", {
-        id: crypto.randomUUID(),
+        id,
         boutique_id: moi.boutiques[0].id,
         mode_paiement: mode,
         reference_externe: mode === "especes" ? "" : reference.trim(),
+        taux_tva: taux,
+        numero_appareil: depart.numero ?? (await prochainNumero()),
         lignes: lignes.map(({ prestation_id, quantite, prix_unitaire }) => ({ prestation_id, quantite, prix_unitaire })),
       });
-      setMessage(`Vente enregistrée : ${formaterMontant(total)}, ${libelleMode(mode)}.`);
+      setEncaissee({ id, message: `Vente enregistrée : ${formaterMontant(total)}, ${libelleMode(mode)}.` });
       setLignes([]);
       setChoisie(null);
       setMode("especes");
       setReference("");
+      setTaux(0);
       setSurTicket(false);
       await apresEncaissement?.();
     } catch (cause) {
@@ -190,11 +210,19 @@ function Comptoir({
         Vendre
       </Titre>
       <div aria-live="polite">
-        {message && (
-          <p className="mb-4 flex items-center gap-2 rounded-lg border border-succes bg-carte p-3 font-medium text-succes">
-            <Check aria-hidden className="size-5 shrink-0" />
-            {message}
-          </p>
+        {encaissee && (
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 rounded-lg border border-succes bg-carte px-3 py-1">
+            <p className="flex min-h-12 items-center gap-2 font-medium text-succes">
+              <Check aria-hidden className="size-5 shrink-0" />
+              {encaissee.message}
+            </p>
+            <Link
+              href={`/ventes?recu=${encaissee.id}`}
+              className="inline-flex min-h-12 items-center text-primaire underline"
+            >
+              Voir le reçu
+            </Link>
+          </div>
         )}
         {erreur && <p className="mb-4 rounded-lg border border-alerte bg-carte p-3 text-alerte">{erreur}</p>}
       </div>
@@ -263,6 +291,18 @@ function Comptoir({
                     onChange={(event) => setReference(event.target.value)}
                   />
                 )}
+                <div>
+                  <Case
+                    libelle={`Ajouter la TVA (${TAUX_TVA} %)`}
+                    checked={taux > 0}
+                    onChange={(event) => setTaux(event.target.checked ? TAUX_TVA : 0)}
+                  />
+                  {tva > 0 && (
+                    <p className="text-sm text-texte-secondaire">
+                      {formaterMontant(total - tva)} + {formaterMontant(tva)} de TVA
+                    </p>
+                  )}
+                </div>
               </Carte>
               {/* Toujours visible au-dessus du menu, même sur un petit téléphone. */}
               <Bouton

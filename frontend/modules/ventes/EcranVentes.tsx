@@ -1,20 +1,25 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, HorsLigne } from "@/noyau/api/client";
 import { formaterHeure, formaterMontant, jourDe } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Champ, Statut, Titre, Vide } from "@/noyau/ui";
-import { aPrixChange, estSousMinimum, estSurLAppareil, formaterEcart, libelleMode, resumer, type Vente, type VenteAffichee } from "./donnees";
+import { aPrixChange, estSousMinimum, estSurLAppareil, formaterEcart, libelleMode, numeroRecu, resumer, type Vente, type VenteAffichee } from "./donnees";
+import { Recu, RecuRecent } from "./Recu";
 import { useVentesDuJour } from "./useVentes";
 
 export function EcranVentes() {
   const { peut } = useSession();
+  const router = useRouter();
+  const recu = useSearchParams().get("recu");
   const aujourdHui = jourDe(new Date());
   const [jour, setJour] = useState(aujourdHui);
   const [aAnnuler, setAAnnuler] = useState<VenteAffichee | null>(null);
   const surLAppareil = estSurLAppareil(jour);
 
+  if (recu) return <RecuRecent id={recu} onFermer={() => router.replace("/ventes")} />;
   if (aAnnuler) return <FormulaireAnnulation vente={aAnnuler} onFermer={() => setAAnnuler(null)} />;
   return (
     <>
@@ -28,7 +33,12 @@ export function EcranVentes() {
       />
       <div className="mt-4">
         {surLAppareil ? (
-          <VentesRecentes key={jour} jour={jour} onAnnuler={peut("ventes.annuler") ? setAAnnuler : undefined} />
+          <VentesRecentes
+            key={jour}
+            jour={jour}
+            onRecu={(vente) => router.push(`/ventes?recu=${vente.id}`)}
+            onAnnuler={peut("ventes.annuler") ? setAAnnuler : undefined}
+          />
         ) : (
           <VentesAnciennes key={jour} jour={jour} />
         )}
@@ -37,14 +47,20 @@ export function EcranVentes() {
   );
 }
 
-function VentesRecentes({ jour, onAnnuler }: { jour: string; onAnnuler?: (vente: VenteAffichee) => void }) {
+interface Actions {
+  onRecu: (vente: VenteAffichee) => void;
+  onAnnuler?: (vente: VenteAffichee) => void;
+}
+
+function VentesRecentes({ jour, ...actions }: { jour: string } & Actions) {
   const ventes = useVentesDuJour(jour);
-  return ventes ? <Journee ventes={ventes} onAnnuler={onAnnuler} /> : null;
+  return ventes ? <Journee ventes={ventes} {...actions} /> : null;
 }
 
 /** Au-delà d'une semaine, les ventes ne sont plus sur l'appareil : on les demande au serveur. */
 function VentesAnciennes({ jour }: { jour: string }) {
   const [ventes, setVentes] = useState<Vente[] | null>(null);
+  const [recu, setRecu] = useState<VenteAffichee | null>(null);
   const [message, setMessage] = useState("Chargement…");
 
   useEffect(() => {
@@ -70,12 +86,13 @@ function VentesAnciennes({ jour }: { jour: string }) {
   }, [jour]);
 
   if (!ventes) return <Vide>{message}</Vide>;
-  return <Journee ventes={ventes.map((vente) => ({ ...vente, enAttente: false }))} />;
+  if (recu) return <Recu vente={recu} onFermer={() => setRecu(null)} />;
+  return <Journee ventes={ventes.map((vente) => ({ ...vente, enAttente: false }))} onRecu={setRecu} />;
 }
 
-function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (vente: VenteAffichee) => void }) {
+function Journee({ ventes, ...actions }: { ventes: VenteAffichee[] } & Actions) {
   if (ventes.length === 0) return <Vide>Aucune vente ce jour-là.</Vide>;
-  const { total, nombre, annulees, parMode, prixChanges, ecartTarifs } = resumer(ventes);
+  const { total, tva, nombre, annulees, parMode, prixChanges, ecartTarifs } = resumer(ventes);
   return (
     <div className="space-y-4">
       <Carte>
@@ -83,6 +100,7 @@ function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (
         <p className="text-sm text-texte-secondaire">
           {nombre} vente{nombre > 1 && "s"}
           {annulees > 0 && ` · ${annulees} annulée${annulees > 1 ? "s" : ""}`}
+          {tva > 0 && ` · dont ${formaterMontant(tva)} de TVA`}
         </p>
         <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
           {parMode.map((mode) => (
@@ -104,7 +122,7 @@ function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (
       <Carte bordABord>
         <ul className="divide-y divide-trait">
           {ventes.map((vente) => (
-            <LigneVente key={vente.id} vente={vente} onAnnuler={onAnnuler} />
+            <LigneVente key={vente.id} vente={vente} {...actions} />
           ))}
         </ul>
       </Carte>
@@ -112,7 +130,9 @@ function Journee({ ventes, onAnnuler }: { ventes: VenteAffichee[]; onAnnuler?: (
   );
 }
 
-function LigneVente({ vente, onAnnuler }: { vente: VenteAffichee; onAnnuler?: (vente: VenteAffichee) => void }) {
+const STYLE_ACTION = "inline-flex min-h-12 cursor-pointer items-center text-sm text-primaire underline";
+
+function LigneVente({ vente, onRecu, onAnnuler }: { vente: VenteAffichee } & Actions) {
   const { annulation, lignes } = vente;
   const barre = annulation ? "line-through" : "";
   return (
@@ -143,25 +163,28 @@ function LigneVente({ vente, onAnnuler }: { vente: VenteAffichee; onAnnuler?: (v
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <p className={`font-semibold ${barre}`}>{formaterMontant(vente.total)}</p>
+          {(vente.montant_tva ?? 0) > 0 && (
+            <p className="text-sm text-texte-secondaire">dont TVA {formaterMontant(vente.montant_tva ?? 0)}</p>
+          )}
           {annulation && <Statut ton="alerte">Annulée</Statut>}
           {vente.enAttente && <Statut ton="attente">En attente</Statut>}
         </div>
       </div>
-      {annulation ? (
+      {annulation && (
         <p className="mt-1 text-sm">
           Annulée par {annulation.par} : {annulation.motif}
         </p>
-      ) : (
-        onAnnuler && (
-          <button
-            type="button"
-            onClick={() => onAnnuler(vente)}
-            className="inline-flex min-h-12 cursor-pointer items-center text-sm text-primaire underline"
-          >
+      )}
+      <div className="flex flex-wrap gap-x-6">
+        <button type="button" onClick={() => onRecu(vente)} className={STYLE_ACTION}>
+          {numeroRecu(vente)}
+        </button>
+        {!annulation && onAnnuler && (
+          <button type="button" onClick={() => onAnnuler(vente)} className={STYLE_ACTION}>
             Annuler cette vente
           </button>
-        )
-      )}
+        )}
+      </div>
     </li>
   );
 }

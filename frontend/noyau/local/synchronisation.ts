@@ -85,6 +85,9 @@ async function recevoir(base: BaseLocale): Promise<void> {
         fiches.map((donnees) => ({ jeu, id: String(donnees.id), donnees: donnees as { id: string } })),
       );
     }
+    // Un changement de rôle retire des fiches : elles ne doivent pas rester sur l'appareil.
+    const retires = connus.filter((jeu) => !(jeu in references.jeux));
+    await base.fiches.where("jeu").anyOf(retires).delete();
     await base.fiches.where("donnees.expire_le").below(references.curseur).delete();
     await base.operations.bulkDelete(confirmees);
     await base.meta.bulkPut([

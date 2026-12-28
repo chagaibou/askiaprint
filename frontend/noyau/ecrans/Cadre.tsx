@@ -7,22 +7,29 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useSession } from "../session";
 import { Statut } from "../ui";
+import { PremierMotDePasse } from "./EcranCompte";
 
 export function Cadre({ children }: { children: ReactNode }) {
   const { moi, modules, peut, etat, seDeconnecter } = useSession();
   const chemin = usePathname();
   const liens = [
     { chemin: "/", libelle: "Accueil", icone: House },
-    ...modules.flatMap((module) => module.ecrans).filter((ecran) => peut(ecran.permission)),
+    ...modules.flatMap((module) => module.ecrans).filter((ecran) => !ecran.horsMenu && peut(ecran.permission)),
   ];
+
+  if (moi.mot_de_passe_provisoire) return <PremierMotDePasse />;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col print:block print:min-h-0">
       <header className="flex print:hidden items-center justify-between gap-3 border-b border-trait bg-carte px-4 py-2">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{moi.organisation.nom}</p>
-          <p className="truncate text-sm text-texte-secondaire">{moi.nom}</p>
-        </div>
+        <Link
+          href="/compte"
+          title="Mon compte"
+          className="flex min-h-12 min-w-0 flex-col justify-center rounded-lg px-2 hover:bg-fond"
+        >
+          <span className="truncate font-semibold">{moi.organisation.nom}</span>
+          <span className="truncate text-sm text-texte-secondaire">{moi.nom}</span>
+        </Link>
         <div className="flex items-center gap-1">
           <BadgeSynchronisation />
           <button

@@ -232,6 +232,18 @@ def test_qui_peut_vendre_et_changer_les_prix(askia):
     assert [p["nom"] for p in api.get("/api/v1/catalogue/").data] == ["Photocopie A4"]
 
 
+def test_le_vendeur_vend_mais_n_annule_pas(askia):
+    copie = nouvelle_prestation()
+    askia.envoyer(copie)
+    vendeur = askia.employe(Role.VENDEUR)
+    vente = nouvelle_vente(askia, ligne(copie))
+    refus = ("refusee", "Votre rôle ne permet pas cette action.")
+    envoi = askia.envoyer(vente, annulation(vente), utilisateur=vendeur)
+    assert resultats(envoi) == [APPLIQUEE, refus]
+    jeux = askia.api(vendeur).get("/api/v1/synchronisation/references").data["jeux"]
+    assert sorted(jeux) == ["caisses", "prestations", "ventes"]
+
+
 def test_conflit_sur_un_tarif(askia):
     copie = nouvelle_prestation()
     reponse = askia.envoyer(

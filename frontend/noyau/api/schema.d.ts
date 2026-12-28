@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         post: operations["appareils_create"];
         delete?: never;
         options?: never;
@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["catalogue_list"];
         put?: never;
         post?: never;
@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["clients_list"];
         put?: never;
         post?: never;
@@ -111,10 +111,79 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["depenses_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Hors du chemin des opérations : gérer un compte demande une connexion internet. */
+        get: operations["employes_list"];
+        put?: never;
+        /** @description Hors du chemin des opérations : gérer un compte demande une connexion internet. */
+        post: operations["employes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employes/{employe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        put: operations["employes_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employes/{employe_id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        post: operations["employes_activation_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employes/{employe_id}/mot-de-passe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description En cas d'oubli : donne un nouveau mot de passe et déconnecte la personne partout. */
+        post: operations["employes_mot_de_passe_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -128,7 +197,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["journal_retrieve"];
         put?: never;
         post?: never;
@@ -145,10 +214,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["moi_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moi/mot-de-passe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Chacun change son propre mot de passe. */
+        post: operations["moi_mot_de_passe_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -162,7 +248,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["stock_articles_list"];
         put?: never;
         post?: never;
@@ -179,7 +265,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["stock_compositions_list"];
         put?: never;
         post?: never;
@@ -235,7 +321,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["synchronisation_references_retrieve"];
         put?: never;
         post?: never;
@@ -252,7 +338,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur. */
+        /** @description Vue exécutée dans le contexte de l'imprimerie de l'utilisateur. */
         get: operations["ventes_list"];
         put?: never;
         post?: never;
@@ -277,6 +363,9 @@ export interface components {
             montant: number;
             fournisseur: string;
             depense: components["schemas"]["DepenseLieeRequest"] | null;
+        };
+        ActivationRequest: {
+            actif: boolean;
         };
         Annulation: {
             motif: string;
@@ -495,6 +584,31 @@ export interface components {
             description: string;
         };
         DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"] | components["schemas"]["ArticleCreerRequest"] | components["schemas"]["ArticleModifierRequest"] | components["schemas"]["CompositionDefinirRequest"] | components["schemas"]["AchatCreerRequest"] | components["schemas"]["SortieCreerRequest"] | components["schemas"]["ComptageCreerRequest"] | components["schemas"]["SaisieAnnulerRequest"];
+        Employe: {
+            /** Format: uuid */
+            readonly id: string;
+            nom: string;
+            /** Téléphone ou e-mail */
+            identifiant: string;
+            role: components["schemas"]["RoleEnum"];
+            actif: boolean;
+            mot_de_passe_provisoire?: boolean;
+            /**
+             * Dernière connexion
+             * Format: date-time
+             */
+            last_login?: string | null;
+        };
+        /** @description Seul moment où le mot de passe provisoire est lisible : il n'est gardé nulle part. */
+        EmployeEtMotDePasse: {
+            employe: components["schemas"]["Employe"];
+            mot_de_passe: string;
+        };
+        EmployeSaisieRequest: {
+            nom: string;
+            identifiant: string;
+            role: components["schemas"]["RoleEnum"];
+        };
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -587,6 +701,12 @@ export interface components {
             boutiques: components["schemas"]["ReferenceNommee"][];
             permissions: string[];
             modules: string[];
+            mot_de_passe_provisoire: boolean;
+        };
+        /** @description `ancien` n'est pas demandé à qui vient de se connecter avec un mot de passe provisoire. */
+        MotDePasseRequest: {
+            ancien?: string;
+            nouveau: string;
         };
         Niveau: {
             /** Format: uuid */
@@ -673,10 +793,11 @@ export interface components {
         /**
          * @description * `proprietaire` - Propriétaire
          *     * `gerant` - Gérant
+         *     * `vendeur` - Vendeur
          *     * `operateur` - Opérateur
          * @enum {string}
          */
-        RoleEnum: "proprietaire" | "gerant" | "operateur";
+        RoleEnum: "proprietaire" | "gerant" | "vendeur" | "operateur";
         Saisie: {
             /** Format: uuid */
             readonly id: string;
@@ -964,6 +1085,119 @@ export interface operations {
             };
         };
     };
+    employes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employe"][];
+                };
+            };
+        };
+    };
+    employes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeSaisieRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeEtMotDePasse"];
+                };
+            };
+        };
+    };
+    employes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeSaisieRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employe"];
+                };
+            };
+        };
+    };
+    employes_activation_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employe"];
+                };
+            };
+        };
+    };
+    employes_mot_de_passe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeEtMotDePasse"];
+                };
+            };
+        };
+    };
     journal_retrieve: {
         parameters: {
             query?: {
@@ -993,6 +1227,29 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moi"];
+                };
+            };
+        };
+    };
+    moi_mot_de_passe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotDePasseRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

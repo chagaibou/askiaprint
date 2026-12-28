@@ -6,7 +6,7 @@ paths:
   /api/v1/appareils:
     post:
       operationId: appareils_create
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - appareils
       requestBody:
@@ -52,7 +52,7 @@ paths:
   /api/v1/catalogue/:
     get:
       operationId: catalogue_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - catalogue
       security:
@@ -69,7 +69,7 @@ paths:
   /api/v1/clients/:
     get:
       operationId: clients_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - clients
       security:
@@ -116,7 +116,7 @@ paths:
   /api/v1/depenses/:
     get:
       operationId: depenses_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       parameters:
       - in: query
         name: mois
@@ -137,10 +137,128 @@ paths:
                 items:
                   $ref: '#/components/schemas/Depense'
           description: ''
+  /api/v1/employes:
+    get:
+      operationId: employes_list
+      description: 'Hors du chemin des opérations : gérer un compte demande une connexion
+        internet.'
+      tags:
+      - employes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Employe'
+          description: ''
+    post:
+      operationId: employes_create
+      description: 'Hors du chemin des opérations : gérer un compte demande une connexion
+        internet.'
+      tags:
+      - employes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeSaisieRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeEtMotDePasse'
+          description: ''
+  /api/v1/employes/{employe_id}:
+    put:
+      operationId: employes_update
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: path
+        name: employe_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeSaisieRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employe'
+          description: ''
+  /api/v1/employes/{employe_id}/activation:
+    post:
+      operationId: employes_activation_create
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      parameters:
+      - in: path
+        name: employe_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employe'
+          description: ''
+  /api/v1/employes/{employe_id}/mot-de-passe:
+    post:
+      operationId: employes_mot_de_passe_create
+      description: 'En cas d''oubli : donne un nouveau mot de passe et déconnecte
+        la personne partout.'
+      parameters:
+      - in: path
+        name: employe_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employes
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeEtMotDePasse'
+          description: ''
   /api/v1/journal:
     get:
       operationId: journal_retrieve
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       parameters:
       - in: query
         name: page
@@ -160,9 +278,30 @@ paths:
   /api/v1/moi:
     get:
       operationId: moi_retrieve
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - moi
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Moi'
+          description: ''
+  /api/v1/moi/mot-de-passe:
+    post:
+      operationId: moi_mot_de_passe_create
+      description: Chacun change son propre mot de passe.
+      tags:
+      - moi
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotDePasseRequest'
+        required: true
       security:
       - cookieAuth: []
       responses:
@@ -175,7 +314,7 @@ paths:
   /api/v1/stock/articles:
     get:
       operationId: stock_articles_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - stock
       security:
@@ -192,7 +331,7 @@ paths:
   /api/v1/stock/compositions:
     get:
       operationId: stock_compositions_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       tags:
       - stock
       security:
@@ -265,7 +404,7 @@ paths:
   /api/v1/synchronisation/references:
     get:
       operationId: synchronisation_references_retrieve
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       parameters:
       - in: query
         name: depuis
@@ -286,7 +425,7 @@ paths:
   /api/v1/ventes/:
     get:
       operationId: ventes_list
-      description: Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur.
+      description: Vue exécutée dans le contexte de l'imprimerie de l'utilisateur.
       parameters:
       - in: query
         name: jour
@@ -344,6 +483,13 @@ components:
       - id
       - montant
       - quantite
+    ActivationRequest:
+      type: object
+      properties:
+        actif:
+          type: boolean
+      required:
+      - actif
     Annulation:
       type: object
       properties:
@@ -935,6 +1081,66 @@ components:
       - $ref: '#/components/schemas/SortieCreerRequest'
       - $ref: '#/components/schemas/ComptageCreerRequest'
       - $ref: '#/components/schemas/SaisieAnnulerRequest'
+    Employe:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 120
+        identifiant:
+          type: string
+          title: Téléphone ou e-mail
+          maxLength: 120
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        actif:
+          type: boolean
+        mot_de_passe_provisoire:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+          title: Dernière connexion
+      required:
+      - actif
+      - id
+      - identifiant
+      - nom
+      - role
+    EmployeEtMotDePasse:
+      type: object
+      description: 'Seul moment où le mot de passe provisoire est lisible : il n''est
+        gardé nulle part.'
+      properties:
+        employe:
+          $ref: '#/components/schemas/Employe'
+        mot_de_passe:
+          type: string
+      required:
+      - employe
+      - mot_de_passe
+    EmployeSaisieRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 120
+        identifiant:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - identifiant
+      - nom
+      - role
     EntreeAudit:
       type: object
       properties:
@@ -1173,14 +1379,32 @@ components:
           type: array
           items:
             type: string
+        mot_de_passe_provisoire:
+          type: boolean
       required:
       - boutiques
       - id
       - modules
+      - mot_de_passe_provisoire
       - nom
       - organisation
       - permissions
       - role
+    MotDePasseRequest:
+      type: object
+      description: '`ancien` n''est pas demandé à qui vient de se connecter avec un
+        mot de passe provisoire.'
+      properties:
+        ancien:
+          type: string
+          minLength: 1
+          maxLength: 128
+        nouveau:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - nouveau
     Niveau:
       type: object
       properties:
@@ -1396,11 +1620,13 @@ components:
       enum:
       - proprietaire
       - gerant
+      - vendeur
       - operateur
       type: string
       description: |-
         * `proprietaire` - Propriétaire
         * `gerant` - Gérant
+        * `vendeur` - Vendeur
         * `operateur` - Opérateur
     Saisie:
       type: object

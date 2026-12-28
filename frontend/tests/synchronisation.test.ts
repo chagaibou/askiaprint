@@ -107,3 +107,11 @@ it("oublie les fiches expirées et garde les autres", async () => {
   await synchroniser(base, identite);
   expect((await base.fiches.toArray()).map((fiche) => fiche.id).sort()).toEqual(["c", "recente"]);
 });
+
+it("oublie les fiches qu'un nouveau rôle ne doit plus voir", async () => {
+  serveur.jeux = { ventes: [{ id: "v" }], depenses: [{ id: "d" }] };
+  await synchroniser(base, identite);
+  serveur.jeux = { ventes: [] };
+  await synchroniser(base, identite);
+  expect((await base.fiches.toArray()).map((fiche) => fiche.id)).toEqual(["v"]);
+});

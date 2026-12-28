@@ -14,7 +14,7 @@ export const CATALOGUE: ManifesteModule = {
       chemin: "/tarifs",
       libelle: "Tarifs",
       icone: Tags,
-      permission: "catalogue.voir",
+      permission: "catalogue.consulter",
       composant: EcranTarifs,
     },
   ],

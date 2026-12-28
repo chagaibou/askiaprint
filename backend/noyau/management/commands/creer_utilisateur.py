@@ -8,12 +8,13 @@ from django.core.management.base import BaseCommand, CommandError
 
 from noyau.contexte import ouvrir_contexte
 from noyau.identite.models import Utilisateur
+from noyau.identite.services import identifiant_pris
 from noyau.organisations.models import Organisation
 from noyau.registre import Role
 
 
 class Command(BaseCommand):
-    help = "Ajoute un employé à une imprimerie (en attendant l'écran de gestion des utilisateurs)."
+    help = "Ajoute un employé à une imprimerie sans passer par l'écran « Employés »."
 
     def add_arguments(self, parser):
         parser.add_argument("nom")
@@ -27,7 +28,7 @@ class Command(BaseCommand):
             validate_password(mot_de_passe)
         except ValidationError as erreur:
             raise CommandError(" ".join(erreur.messages)) from erreur
-        if Utilisateur.objects.filter(identifiant=options["identifiant"].strip().lower()).exists():
+        if identifiant_pris(options["identifiant"]):
             raise CommandError("Cet identifiant est déjà utilisé.")
         with ouvrir_contexte(options["organisation"]):
             organisation = Organisation.objects.filter(id=options["organisation"]).first()

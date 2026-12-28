@@ -15,6 +15,7 @@ from django.db.models import TextChoices
 class Role(TextChoices):
     PROPRIETAIRE = "proprietaire", "Propriétaire"
     GERANT = "gerant", "Gérant"
+    VENDEUR = "vendeur", "Vendeur"
     OPERATEUR = "operateur", "Opérateur"
 
 

@@ -16,15 +16,19 @@ class PermissionNommee(BasePermission):
     def has_permission(self, request, view):
         if not request.user.is_authenticated:
             return False
+        if request.user.mot_de_passe_provisoire and not view.accepte_mot_de_passe_provisoire:
+            self.message = "Choisissez d'abord votre mot de passe."
+            return False
         permission = view.permission_requise
         return permission is None or a_permission(request.user, permission)
 
 
 class VueOrganisation(APIView):
-    """Vue de lecture exécutée dans le contexte de l'imprimerie de l'utilisateur."""
+    """Vue exécutée dans le contexte de l'imprimerie de l'utilisateur."""
 
     permission_classes = [PermissionNommee]
     permission_requise: str | None = None
+    accepte_mot_de_passe_provisoire = False
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:

@@ -15,7 +15,7 @@ from .serializers import (
     CaisseOuvrirSerializer,
 )
 
-COMPTOIR = {Role.PROPRIETAIRE, Role.GERANT}
+COMPTOIR = {Role.PROPRIETAIRE, Role.GERANT, Role.VENDEUR}
 
 MODULE = Module(
     code="caisse",

@@ -6,7 +6,7 @@ from noyau.contexte import contexte_actuel
 from noyau.organisations.models import Organisation
 from noyau.organisations.services import modules_actifs
 
-from .models import Appareil
+from .models import Appareil, Utilisateur, normaliser_identifiant
 
 
 def permissions_de(utilisateur) -> set[str]:
@@ -20,6 +20,11 @@ def permissions_de(utilisateur) -> set[str]:
 
 def a_permission(utilisateur, code: str) -> bool:
     return code in permissions_de(utilisateur)
+
+
+def identifiant_pris(identifiant: str) -> bool:
+    """Un téléphone ou un e-mail ne sert qu'à un compte, toutes imprimeries confondues."""
+    return Utilisateur.objects.filter(identifiant=normaliser_identifiant(identifiant)).exists()
 
 
 def enregistrer_appareil(appareil_id: UUID, nom: str) -> Appareil:

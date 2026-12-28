@@ -10,7 +10,8 @@ from noyau.registre import (
 from . import operations, services
 from .serializers import VenteAnnulerSerializer, VenteCreerSerializer
 
-COMPTOIR = {Role.PROPRIETAIRE, Role.GERANT}
+RESPONSABLES = {Role.PROPRIETAIRE, Role.GERANT}
+COMPTOIR = {*RESPONSABLES, Role.VENDEUR}
 
 MODULE = Module(
     code="ventes",
@@ -22,7 +23,8 @@ MODULE = Module(
         Permission("ventes.creer", "Encaisser une vente", COMPTOIR),
         # Contrôlée par l'écran de vente ; le serveur, lui, signale (voir operations.creer).
         Permission("ventes.sous_minimum", "Vendre sous le prix minimum", {Role.PROPRIETAIRE}),
-        Permission("ventes.annuler", "Annuler une vente, avec un motif", COMPTOIR),
+        # Annuler fait sortir de l'argent de la caisse : un vendeur le demande à un responsable.
+        Permission("ventes.annuler", "Annuler une vente, avec un motif", RESPONSABLES),
     ),
     evenements=(TypeEvenement("vente.validee"), TypeEvenement("vente.annulee")),
     operations=(

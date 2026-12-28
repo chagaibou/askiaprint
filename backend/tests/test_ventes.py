@@ -232,15 +232,25 @@ def test_qui_peut_vendre_et_changer_les_prix(askia):
     assert [p["nom"] for p in api.get("/api/v1/catalogue/").data] == ["Photocopie A4"]
 
 
-def test_le_vendeur_vend_mais_n_annule_pas(askia):
+def test_le_vendeur_annule_seulement_ses_propres_ventes(askia):
     copie = nouvelle_prestation()
-    askia.envoyer(copie)
-    vendeur = askia.employe(Role.VENDEUR)
+    awa, issa = askia.employe(Role.VENDEUR), askia.employe(Role.VENDEUR)
     vente = nouvelle_vente(askia, ligne(copie))
-    refus = ("refusee", "Votre rôle ne permet pas cette action.")
-    envoi = askia.envoyer(vente, annulation(vente), utilisateur=vendeur)
-    assert resultats(envoi) == [APPLIQUEE, refus]
-    jeux = askia.api(vendeur).get("/api/v1/synchronisation/references").data["jeux"]
+    askia.envoyer(copie)
+    askia.envoyer(vente, utilisateur=awa)
+
+    [(statut, motif)] = resultats(askia.envoyer(annulation(vente), utilisateur=issa))
+    assert statut == "refusee" and "tes propres ventes" in motif
+    [(statut, _)] = resultats(askia.envoyer(annulation(vente, motif=" "), utilisateur=awa))
+    assert statut == "refusee"
+    assert resultats(askia.envoyer(annulation(vente), utilisateur=awa)) == [APPLIQUEE]
+
+    [lue] = ventes_du_jour(askia)
+    assert lue["annulation"]["motif"] == "Erreur de quantité"
+    with askia.contexte():
+        entree = EntreeAudit.objects.get(action="vente.annuler")
+        assert entree.acteur_id == awa.id
+    jeux = askia.api(awa).get("/api/v1/synchronisation/references").data["jeux"]
     assert sorted(jeux) == ["caisses", "prestations", "ventes"]
 
 

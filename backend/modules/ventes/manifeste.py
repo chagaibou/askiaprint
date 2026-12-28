@@ -23,8 +23,9 @@ MODULE = Module(
         Permission("ventes.creer", "Encaisser une vente", COMPTOIR),
         # Contrôlée par l'écran de vente ; le serveur, lui, signale (voir operations.creer).
         Permission("ventes.sous_minimum", "Vendre sous le prix minimum", {Role.PROPRIETAIRE}),
-        # Annuler fait sortir de l'argent de la caisse : un vendeur le demande à un responsable.
-        Permission("ventes.annuler", "Annuler une vente, avec un motif", RESPONSABLES),
+        Permission("ventes.annuler", "Annuler sa propre vente, avec un motif", COMPTOIR),
+        # Contrôlée dans operations.annuler, qui connaît le vendeur.
+        Permission("ventes.annuler_toutes", "Annuler la vente d'un autre", RESPONSABLES),
     ),
     evenements=(TypeEvenement("vente.validee"), TypeEvenement("vente.annulee")),
     operations=(

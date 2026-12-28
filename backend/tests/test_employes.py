@@ -60,6 +60,7 @@ def test_le_vendeur_voit_la_vente_et_la_caisse_seulement(askia):
         "caisse.ouvrir",
         "caisse.voir",
         "catalogue.voir",
+        "ventes.annuler",
         "ventes.creer",
         "ventes.voir",
     ]

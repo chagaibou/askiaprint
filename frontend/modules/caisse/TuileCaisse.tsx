@@ -9,7 +9,7 @@ import { Ecarts } from "./Ecart";
 import { useCaisses } from "./useCaisses";
 
 export function TuileCaisse() {
-  const { moi } = useSession();
+  const { moi, peut } = useSession();
   const caisses = useCaisses();
   if (!caisses) return null;
   const ouverte = caisseOuverte(caisses, moi.boutiques[0].id);
@@ -26,8 +26,12 @@ export function TuileCaisse() {
       {derniere?.cloture && (
         <div className="mt-2">
           <p className="text-sm text-texte-secondaire">Dernière clôture, le {formaterDate(derniere.cloture.le)}</p>
-          <Ecarts caisse={derniere} />
-          {aExpliquer(derniere) && <p className="text-sm">Écart pas encore expliqué</p>}
+          {peut("caisse.controler") && (
+            <>
+              <Ecarts caisse={derniere} />
+              {aExpliquer(derniere) && <p className="text-sm">Écart pas encore expliqué</p>}
+            </>
+          )}
         </div>
       )}
       <Link href="/caisse" className="mt-2 inline-flex min-h-12 items-center text-primaire underline">

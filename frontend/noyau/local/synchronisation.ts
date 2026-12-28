@@ -6,6 +6,7 @@ const TAILLE_LOT = 50;
 export interface Identite {
   utilisateurId: string;
   appareilId: string;
+  role: string;
 }
 
 function verifier<T>(reponse: { data?: T; response: Response }): T {
@@ -20,7 +21,7 @@ function verifier<T>(reponse: { data?: T; response: Response }): T {
 export async function synchroniser(base: BaseLocale, identite: Identite): Promise<void> {
   await enregistrerAppareil(base, identite.appareilId);
   await envoyer(base, identite);
-  await recevoir(base);
+  await recevoir(base, identite.role);
 }
 
 async function enregistrerAppareil(base: BaseLocale, id: string): Promise<void> {
@@ -61,8 +62,10 @@ async function envoyer(base: BaseLocale, identite: Identite): Promise<void> {
   }
 }
 
-async function recevoir(base: BaseLocale): Promise<void> {
-  const curseur = (await base.meta.get("curseur"))?.valeur as string | undefined;
+async function recevoir(base: BaseLocale, role: string): Promise<void> {
+  // Une même fiche contient plus ou moins de choses selon le rôle : on repart de zéro.
+  const autreRole = (await base.meta.get("role"))?.valeur !== role;
+  const curseur = autreRole ? undefined : ((await base.meta.get("curseur"))?.valeur as string | undefined);
   const connus = ((await base.meta.get("jeux"))?.valeur ?? []) as string[];
   // Déjà acceptées avant la demande : leurs fiches sont forcément dans la réponse.
   const confirmees = await base.operations.where("statut").equals("appliquee").primaryKeys();
@@ -80,6 +83,7 @@ async function recevoir(base: BaseLocale): Promise<void> {
   }
 
   await base.transaction("rw", base.fiches, base.operations, base.meta, async () => {
+    if (autreRole) await base.fiches.clear();
     for (const [jeu, fiches] of Object.entries(references.jeux)) {
       await base.fiches.bulkPut(
         fiches.map((donnees) => ({ jeu, id: String(donnees.id), donnees: donnees as { id: string } })),
@@ -91,6 +95,7 @@ async function recevoir(base: BaseLocale): Promise<void> {
     await base.fiches.where("donnees.expire_le").below(references.curseur).delete();
     await base.operations.bulkDelete(confirmees);
     await base.meta.bulkPut([
+      { cle: "role", valeur: role },
       { cle: "curseur", valeur: references.curseur },
       { cle: "jeux", valeur: Object.keys(references.jeux) },
     ]);

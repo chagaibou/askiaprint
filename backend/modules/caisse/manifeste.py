@@ -15,7 +15,8 @@ from .serializers import (
     CaisseOuvrirSerializer,
 )
 
-COMPTOIR = {Role.PROPRIETAIRE, Role.GERANT, Role.VENDEUR}
+RESPONSABLES = {Role.PROPRIETAIRE, Role.GERANT}
+COMPTOIR = {*RESPONSABLES, Role.VENDEUR}
 
 MODULE = Module(
     code="caisse",
@@ -23,9 +24,13 @@ MODULE = Module(
     niveau=1,
     dependances=("ventes",),
     permissions=(
-        Permission("caisse.voir", "Voir les caisses et leurs écarts", COMPTOIR),
+        Permission("caisse.voir", "Voir si la caisse est ouverte", COMPTOIR),
         Permission("caisse.ouvrir", "Ouvrir la caisse", COMPTOIR),
-        Permission("caisse.cloturer", "Clôturer la caisse et expliquer un écart", COMPTOIR),
+        Permission("caisse.cloturer", "Compter et clôturer la caisse", COMPTOIR),
+        # Le montant attendu révèle les dépenses : sans ce droit, il n'est même pas envoyé.
+        Permission(
+            "caisse.controler", "Voir l'argent attendu et les écarts, les expliquer", RESPONSABLES
+        ),
     ),
     evenements=(TypeEvenement("caisse.ouverte"), TypeEvenement("caisse.cloturee")),
     abonnes=(
@@ -43,7 +48,7 @@ MODULE = Module(
             "caisse.cloturer", "caisse.cloturer", CaisseCloturerSerializer, operations.cloturer
         ),
         TypeOperation(
-            "caisse.expliquer", "caisse.cloturer", CaisseExpliquerSerializer, operations.expliquer
+            "caisse.expliquer", "caisse.controler", CaisseExpliquerSerializer, operations.expliquer
         ),
     ),
     references=(Reference("caisses", "caisse.voir", services.lister_caisses_recentes),),

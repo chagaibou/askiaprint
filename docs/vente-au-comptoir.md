@@ -19,9 +19,10 @@ Espèces est choisi d'avance. Pour Orange Money ou Moov Money, il y a une touche
 | Changer le prix pour une vente | oui | oui | oui | non |
 | Vendre sous le prix minimum | oui | non | non | non |
 | Encaisser, voir les ventes | oui | oui | oui | non |
-| Annuler une vente, avec un motif | oui | oui | non | non |
+| Annuler sa propre vente, avec un motif | oui | oui | oui | non |
+| Annuler la vente d'un autre, avec un motif | oui | oui | non | non |
 
-Le vendeur voit les prix sur l'écran de vente, pas l'écran des tarifs. Pour annuler une vente, il demande au gérant ou au propriétaire : une annulation fait sortir de l'argent de la caisse.
+Le vendeur voit les prix sur l'écran de vente, pas l'écran des tarifs. S'il annule une de ses ventes, le motif est obligatoire : la vente reste visible, barrée, avec son nom, l'heure et le motif, et le journal du propriétaire en garde la trace.
 
 Ces règles sont dans les fichiers `manifeste.py` des deux modules : une ligne à changer.
 

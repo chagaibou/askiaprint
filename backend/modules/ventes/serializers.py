@@ -36,6 +36,7 @@ class AnnulationSerializer(serializers.ModelSerializer):
 class VenteSerializer(serializers.ModelSerializer):
     boutique_id = serializers.UUIDField()
     numero_provisoire = serializers.CharField(allow_null=True)
+    vendeur_id = serializers.UUIDField(source="cree_par_id")
     vendeur = serializers.CharField(source="cree_par.nom")
     appareil = serializers.CharField(source="appareil.code")
     lignes = LigneSerializer(many=True)
@@ -53,6 +54,7 @@ class VenteSerializer(serializers.ModelSerializer):
             "total",
             "montant_tva",
             "cree_le",
+            "vendeur_id",
             "vendeur",
             "appareil",
             "lignes",

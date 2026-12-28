@@ -112,16 +112,17 @@ export function SessionProvider({ modules, children }: { modules: ManifesteModul
 
   const utilisateurId = moi?.id;
   const organisationId = moi?.organisation.id;
+  const role = moi?.role;
   const provisoire = moi?.mot_de_passe_provisoire;
 
   const synchroniserMaintenant = useCallback(async () => {
     // Le serveur refuse tout échange tant que le mot de passe provisoire n'est pas remplacé.
-    if (!base || !utilisateurId || !organisationId || provisoire) return;
+    if (!base || !utilisateurId || !organisationId || !role || provisoire) return;
     // Un seul onglet synchronise à la fois.
     await navigator.locks.request(`sync-${base.name}`, async () => {
       setEtat("en_cours");
       try {
-        await synchroniser(base, { utilisateurId, appareilId: identifiantAppareil(organisationId) });
+        await synchroniser(base, { utilisateurId, appareilId: identifiantAppareil(organisationId), role });
         setEtat("a_jour");
       } catch (erreur) {
         const suite = etatApresErreur(erreur);
@@ -129,7 +130,7 @@ export function SessionProvider({ modules, children }: { modules: ManifesteModul
         setEtat(suite);
       }
     });
-  }, [base, utilisateurId, organisationId, provisoire]);
+  }, [base, utilisateurId, organisationId, role, provisoire]);
 
   useEffect(() => {
     const lancer = () => void synchroniserMaintenant();

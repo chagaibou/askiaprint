@@ -3,7 +3,11 @@ import { formaterMontant, jourDe } from "@/noyau/format";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
 /** `numero` : `null` tant que le serveur n'a pas donné le numéro définitif. */
-export type Vente = Omit<Schemas["Vente"], "numero"> & { numero: number | null };
+export type Vente = Omit<Schemas["Vente"], "numero" | "vendeur_id"> & {
+  numero: number | null;
+  /** `null` : faite ici, pas encore confirmée. */
+  vendeur_id: string | null;
+};
 export type ModePaiement = Vente["mode_paiement"];
 export type VenteAffichee = Vente & { enAttente: boolean };
 
@@ -103,6 +107,7 @@ export function projeterVentes(
           ? [appareil, surSixChiffres(numero_appareil)].filter(Boolean).join("-")
           : null,
         cree_le,
+        vendeur_id: null,
         vendeur: auteur,
         appareil,
         total,
@@ -128,6 +133,12 @@ export function projeterVentes(
     }
   }
   return [...ventes.values()].sort((a, b) => Date.parse(b.cree_le) - Date.parse(a.cree_le));
+}
+
+/** Chacun annule ses ventes ; seuls les responsables annulent celles des autres. */
+export function peutAnnuler(vente: Vente, moi: string, peut: (permission: string) => boolean): boolean {
+  if (vente.annulation || !peut("ventes.annuler")) return false;
+  return vente.vendeur_id === null || vente.vendeur_id === moi || peut("ventes.annuler_toutes");
 }
 
 /** Les chiffres d'une journée. Une vente annulée ne compte pas dans l'argent reçu. */

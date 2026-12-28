@@ -910,6 +910,8 @@ export interface components {
             montant_tva?: number;
             /** Format: date-time */
             readonly cree_le: string;
+            /** Format: uuid */
+            vendeur_id: string;
             vendeur: string;
             appareil: string;
             lignes: components["schemas"]["Ligne"][];

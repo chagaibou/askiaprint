@@ -27,7 +27,7 @@ test("une vente et son annulation faites sans internet arrivent au serveur", asy
   await erreur.getByRole("button", { name: "Annuler cette vente" }).click();
   await page.getByLabel("Motif").fill("Client parti");
   await page.getByRole("button", { name: "Annuler la vente" }).click();
-  await expect(erreur).toContainText("Annulée par Demo : Client parti");
+  await expect(erreur).toContainText(/Annulée par Demo le .* : Client parti/);
   await expect(page.getByRole("status")).toHaveText("Hors ligne · 3 en attente");
 
   await context.setOffline(false);

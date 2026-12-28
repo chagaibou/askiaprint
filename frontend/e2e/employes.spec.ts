@@ -46,14 +46,45 @@ test("un vendeur ajouté par le propriétaire vend et tient la caisse, sans voir
   await awa.goto("/depenses");
   await expect(awa.getByText("Ton rôle ne donne pas accès à cet écran.")).toBeVisible();
 
+  await awa.getByRole("link", { name: "Caisse", exact: true }).click();
+  await awa.getByLabel("Espèces dans la caisse").fill("1000");
+  await awa.getByRole("button", { name: "Ouvrir la caisse" }).click();
+  await expect(awa.getByText("Ouverte", { exact: true })).toBeVisible();
+
   await awa.getByRole("link", { name: "Vendre", exact: true }).click();
   await awa.getByRole("button", { name: copie }).click();
   await awa.getByRole("button", { name: /^Encaisser 500\sFCFA$/ }).click();
   await awa.getByRole("link", { name: "Ventes", exact: true }).click();
-  const vente = awa.getByRole("listitem").filter({ hasText: copie }).first();
+  const vente = awa.getByRole("listitem").filter({ hasText: copie }).filter({ hasText: nom }).first();
   await expect(vente).toContainText(nom);
   await expect(vente).not.toContainText("En attente");
-  await expect(vente.getByRole("button", { name: /Annuler/ })).toHaveCount(0);
+
+  // Elle annule sa vente, avec un motif, mais pas celle du propriétaire.
+  await page.getByRole("link", { name: "Vendre", exact: true }).click();
+  await page.getByRole("button", { name: copie }).click();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: /^Encaisser 1\s500\sFCFA$/ }).click();
+  await expect(page.getByRole("status").first()).toHaveText("À jour");
+  await vente.getByRole("button", { name: "Annuler cette vente" }).click();
+  await awa.getByLabel("Motif").fill("Client parti");
+  await awa.getByRole("button", { name: "Annuler la vente" }).click();
+  await expect(awa.getByText(new RegExp(`Annulée par ${nom} le .* : Client parti`))).toBeVisible();
+  await awa.reload();
+  const duPatron = awa.getByRole("listitem").filter({ hasText: `3 × ${copie}` }).first();
+  await expect(duPatron).toBeVisible();
+  await expect(duPatron.getByRole("button", { name: "Annuler cette vente" })).toHaveCount(0);
+
+  // Elle compte et clôture, sans voir l'argent attendu ni l'écart. Le propriétaire les voit.
+  await awa.getByRole("link", { name: "Caisse", exact: true }).click();
+  await awa.getByRole("button", { name: "Clôturer la caisse" }).click();
+  await awa.getByLabel("Espèces dans la caisse").fill("2000");
+  await awa.getByRole("button", { name: "Clôturer", exact: true }).click();
+  await expect(awa.getByText("Caisse fermée", { exact: true })).toBeVisible();
+  await expect(awa.getByRole("main")).not.toContainText(/manque|en trop|Attendu/);
+  await expect(awa.getByRole("status").first()).toHaveText("À jour");
+  await page.getByRole("link", { name: "Caisse", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: `Par ${nom}` }).first()).toContainText(/il manque 500\sFCFA/);
 
   // Elle part : son compte est désactivé, sa vente reste à son nom.
   await page.getByRole("link", { name: "Employés", exact: true }).click();
@@ -69,7 +100,7 @@ test("un vendeur ajouté par le propriétaire vend et tient la caisse, sans voir
   await expect(awa.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
 
   await page.getByRole("link", { name: "Ventes", exact: true }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: copie }).first()).toContainText(nom);
+  await expect(page.getByRole("listitem").filter({ hasText: "Client parti" }).first()).toContainText(nom);
   await page.getByRole("link", { name: "Journal" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "a désactivé un employé" }).first()).toContainText(nom);
 });

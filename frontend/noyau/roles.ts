@@ -7,7 +7,7 @@ export const ROLES: { code: Role; libelle: string; description: string }[] = [
   {
     code: "vendeur",
     libelle: "Vendeur",
-    description: "Vend et tient la caisse. Ne voit pas le détail des dépenses, ni le stock, ni les clients.",
+    description: "Vend, annule ses propres ventes avec un motif, ouvre et compte la caisse. Ne voit ni les dépenses, ni les écarts, ni le stock.",
   },
   {
     code: "operateur",

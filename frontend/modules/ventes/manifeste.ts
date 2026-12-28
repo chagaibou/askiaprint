@@ -62,6 +62,7 @@ export const VENTES: ManifesteModule = {
       boutique_id: null,
       cree_le: null,
       vendeur: null,
+      vendeur_id: null,
       appareil: null,
     },
   },

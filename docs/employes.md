@@ -8,7 +8,7 @@ Le propriétaire crée un compte par personne. Chaque vente, dépense ou clôtur
 | --- | --- |
 | Propriétaire | Voit et fait tout. Lui seul change les tarifs, lit le journal et gère les employés |
 | Gérant | Vend, annule une vente, tient la caisse, note les dépenses, gère les clients et le stock |
-| Vendeur | Vend et tient la caisse, rien d'autre. Pour une imprimerie où plusieurs personnes vendent |
+| Vendeur | Vend, annule ses propres ventes avec un motif, ouvre et clôture la caisse. Ne voit ni les dépenses ni les écarts. Pour une imprimerie où plusieurs personnes vendent |
 | Opérateur | Voit les clients et les tarifs. Ne vend pas |
 
 Dans une petite imprimerie, le gérant peut rester le seul à vendre : le rôle Vendeur ne sert alors à personne, et rien ne change.
@@ -30,7 +30,7 @@ Le détail est dans le `manifeste.py` de chaque module : une permission y nomme 
 - **Un appareil hors ligne n'apprend la désactivation qu'au retour du réseau.** Ses nouvelles saisies ne sont pas acceptées par le serveur.
 - **Un mot de passe oublié se remplace.** « Mot de passe oublié » en donne un provisoire et déconnecte tous les appareils de la personne. Ses saisies en attente restent sur l'appareil.
 - **Le propriétaire ne peut ni se désactiver ni changer son propre rôle.** L'imprimerie garde toujours quelqu'un pour gérer les comptes.
-- **Changer un rôle change aussi ce que l'appareil garde.** À la synchronisation suivante, les fiches que la personne n'a plus le droit de voir sont effacées. Le menu suit à la prochaine ouverture.
+- **Changer un rôle change aussi ce que l'appareil garde.** À la synchronisation suivante, les fiches que la personne n'a plus le droit de voir sont effacées. Le menu suit à la prochaine ouverture de l'application, et l'appareil relit alors toutes ses données.
 - **Le journal garde chaque changement**, jamais un mot de passe.
 
 Chacun change son mot de passe dans « Mon compte », en touchant son nom en haut de l'écran.

@@ -51,6 +51,8 @@ class AnnulationsSerializer(serializers.Serializer):
 class VentesPeriodeSerializer(CumulVentesSerializer):
     """Les ventes annulées ne comptent dans aucun chiffre, sauf `annulations`."""
 
+    # La part de `total` à reverser à l'État. Les prestations, elles, sont hors taxe.
+    montant_tva = serializers.IntegerField()
     par_mode = ModeVentesSerializer(many=True)
     par_jour = JourVentesSerializer(many=True)
     par_prestation = PrestationVendueSerializer(many=True)

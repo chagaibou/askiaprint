@@ -15,11 +15,11 @@ Le propriétaire ouvre « Tableau » et voit en un coup d'œil ce qui est vendu,
 
 ## Ce qu'on y lit
 
-- **Vendu**, par moyen de paiement et par jour.
+- **Vendu**, par moyen de paiement et par jour. C'est ce que les clients ont payé, TVA comprise ; la part de TVA à reverser est écrite dessous.
 - **Dépensé**, et à part ce qui a été remis au propriétaire.
-- **Ventes moins dépenses.** Ce n'est pas le bénéfice : dix rames achetées aujourd'hui comptent en entier aujourd'hui, même si elles servent tout le mois. La marge viendra avec un autre module.
+- **Ventes moins dépenses**, TVA retirée : elle est due à l'État. Ce n'est pas le bénéfice : dix rames achetées aujourd'hui comptent en entier aujourd'hui, même si elles servent tout le mois. La marge viendra avec un autre module.
 - **À surveiller** : ventes à prix changé, annulations, écarts de caisse, écarts de comptage, articles bientôt finis.
-- **Ce qui se vend le mieux**, **par vendeur** et **où part l'argent**.
+- **Ce qui se vend le mieux** (hors TVA), **par vendeur** et **où part l'argent**.
 
 ## Les règles
 

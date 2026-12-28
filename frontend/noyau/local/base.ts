@@ -46,6 +46,8 @@ export class BaseLocale extends Dexie {
     });
     // Retrouve les fiches à oublier (voir `expire_le`) sans parcourir toutes les autres.
     this.version(2).stores({ fiches: "[jeu+id], jeu, donnees.expire_le" });
+    // Les ventes déjà reçues ont maintenant un numéro : on redemande toutes les fiches.
+    this.version(3).upgrade((transaction) => transaction.table("meta").delete("curseur"));
   }
 }
 

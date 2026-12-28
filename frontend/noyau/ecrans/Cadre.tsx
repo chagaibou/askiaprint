@@ -17,8 +17,8 @@ export function Cadre({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
-      <header className="flex items-center justify-between gap-3 border-b border-trait bg-carte px-4 py-2">
+    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col print:block print:min-h-0">
+      <header className="flex print:hidden items-center justify-between gap-3 border-b border-trait bg-carte px-4 py-2">
         <div className="min-w-0">
           <p className="truncate font-semibold">{moi.organisation.nom}</p>
           <p className="truncate text-sm text-texte-secondaire">{moi.nom}</p>
@@ -36,11 +36,11 @@ export function Cadre({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      <div className="flex flex-1 flex-col sm:flex-row">
+      <div className="flex flex-1 flex-col sm:flex-row print:block">
         <nav
           aria-label="Menu"
           // Sur un petit téléphone, le menu défile de côté quand les modules sont nombreux.
-          className="fixed inset-x-0 bottom-0 z-10 flex overflow-x-auto border-t border-trait bg-carte sm:static sm:w-48 sm:flex-col sm:gap-1 sm:border-t-0 sm:border-r sm:p-2"
+          className="fixed print:hidden inset-x-0 bottom-0 z-10 flex overflow-x-auto border-t border-trait bg-carte sm:static sm:w-48 sm:flex-col sm:gap-1 sm:border-t-0 sm:border-r sm:p-2"
         >
           {liens.map(({ chemin: cible, libelle, icone: Icone }) => (
             <Link
@@ -54,7 +54,7 @@ export function Cadre({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <main className="min-w-0 flex-1 p-4 pb-20 sm:pb-4">{children}</main>
+        <main className="min-w-0 flex-1 p-4 pb-20 sm:pb-4 print:p-0">{children}</main>
       </div>
     </div>
   );

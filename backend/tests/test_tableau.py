@@ -103,6 +103,21 @@ def test_les_ventes_a_prix_change_sont_signalees(askia):
     }
 
 
+def test_la_tva_est_comptee_a_part(askia):
+    reliure = nouvelle_prestation("Reliure", 500)
+    envoyer(
+        askia,
+        reliure,
+        nouvelle_vente(askia, ligne(reliure, 2), taux_tva=18),
+        nouvelle_vente(askia, ligne(reliure)),
+    )
+    ventes = tableau(askia, "jour").data["ventes"]
+    assert (ventes["total"], ventes["montant_tva"]) == (1180 + 500, 180)
+    assert ventes["par_prestation"][0]["total"] == 1500
+    # Le prix de la ligne est hors taxe : la TVA n'est pas un prix changé.
+    assert ventes["prix_changes"] == 0
+
+
 def test_annuler_aujourd_hui_une_vieille_vente_se_voit_aujourd_hui(askia):
     copie = nouvelle_prestation()
     ancienne = nouvelle_vente(askia, ligne(copie, 40), cree_le=timezone.now() - timedelta(days=3))

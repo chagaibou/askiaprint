@@ -1741,6 +1741,14 @@ components:
       - depenses
       - stock
       - ventes
+    TauxTvaEnum:
+      enum:
+      - 0
+      - 18
+      type: integer
+      description: |-
+        * `0` - 0
+        * `18` - 18
     UniteEnum:
       enum:
       - feuille
@@ -1786,6 +1794,13 @@ components:
           type: string
           format: uuid
           readOnly: true
+        numero:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        numero_provisoire:
+          type: string
+          nullable: true
         boutique_id:
           type: string
           format: uuid
@@ -1800,6 +1815,12 @@ components:
           minimum: 0
           format: int64
           title: Total en FCFA
+        montant_tva:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          title: Dont TVA, en FCFA
         cree_le:
           type: string
           format: date-time
@@ -1824,6 +1845,8 @@ components:
       - id
       - lignes
       - mode_paiement
+      - numero
+      - numero_provisoire
       - total
       - vendeur
     VenteAnnulerRequest:
@@ -1853,6 +1876,15 @@ components:
         reference_externe:
           type: string
           maxLength: 60
+        taux_tva:
+          allOf:
+          - $ref: '#/components/schemas/TauxTvaEnum'
+          default: 0
+        numero_appareil:
+          type: integer
+          maximum: 999999999
+          minimum: 1
+          nullable: true
         lignes:
           type: array
           items:
@@ -1875,6 +1907,8 @@ components:
           type: integer
           description: Nombre de ventes à un autre prix.
         ecart_tarifs:
+          type: integer
+        montant_tva:
           type: integer
         par_mode:
           type: array
@@ -1905,6 +1939,7 @@ components:
       - annulations
       - dernieres_a_prix_change
       - ecart_tarifs
+      - montant_tva
       - nombre
       - par_jour
       - par_mode

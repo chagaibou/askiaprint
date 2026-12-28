@@ -75,9 +75,10 @@ def cumuler_ventes(debut: datetime, fin: datetime) -> dict:
     changes = _a_prix_change(ventes).aggregate(
         nombre=Count("vente", distinct=True), ecart=ECART_TARIFS
     )
-    cumul = ventes.aggregate(total=Sum("total"), nombre=Count("id"))
+    cumul = ventes.aggregate(total=Sum("total"), tva=Sum("montant_tva"), nombre=Count("id"))
     return {
         "total": cumul["total"] or 0,
+        "montant_tva": cumul["tva"] or 0,
         "nombre": cumul["nombre"],
         "prix_changes": changes["nombre"],
         "ecart_tarifs": changes["ecart"] or 0,

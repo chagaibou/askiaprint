@@ -32,6 +32,18 @@ Ces règles sont dans les fichiers `manifeste.py` des deux modules : une ligne �
 - **Un prix différent se voit.** « Ventes » et le journal montrent les deux prix, et la journée affiche l'écart total avec les tarifs. Un tarif changé pendant qu'un téléphone était hors ligne apparaît de la même façon.
 - **Une semaine de ventes reste sur l'appareil.** Au-delà, l'écran les demande au serveur. On ne peut annuler depuis l'écran qu'une vente de la semaine.
 
+## Le reçu
+
+Après « Encaisser », toucher « Voir le reçu », puis « Imprimer ». Il se retrouve aussi dans « Ventes ». Il s'imprime sur papier A4 comme sur un ticket de 80 mm, selon l'imprimante choisie.
+
+- **Deux numéros.** L'appareil donne tout de suite un numéro provisoire, `T1-000012` : le douzième reçu de l'appareil T1. À la réception, le serveur donne le numéro définitif, `000045`. Les deux restent écrits sur le reçu : on retrouve la vente avec le papier du client.
+- **Une seule suite par imprimerie, sans trou ni doublon.** Une vente annulée garde son numéro, et son reçu porte « ANNULÉ ». Les numéros suivent l'ordre d'arrivée au serveur, pas l'heure de la vente. Les ventes faites avant l'arrivée des reçus ont été numérotées de la même façon.
+- **La TVA est facultative.** Elle se choisit pour chaque vente, avec la case « Ajouter la TVA (18 %) », décochée au départ. Les prix sont hors taxe : 1 000 FCFA deviennent 1 180 FCFA, et c'est ce que la caisse encaisse. Elle est calculée sur le total et arrondie au franc.
+- **Ajouter la TVA après coup**, c'est annuler la vente et la refaire : une vente enregistrée ne change pas.
+- **Ce reçu n'est pas une facture normalisée.** Au Mali, celle-ci est un document sécurisé, avec ses propres règles (décret n° 2022-0733/PT-RM).
+
+Le compteur est dans `noyau/numerotation` : les factures et les devis auront chacun leur suite.
+
 ## Ce que la caisse et le stock reçoivent
 
 Ventes annonce `vente.validee` et `vente.annulee`, avec la vente complète : lignes, montants, mode de paiement, boutique, vendeur. Une imprimerie qui allume la caisse plus tard reprend les ventes déjà faites (voir [La caisse](caisse.md)).
@@ -40,7 +52,6 @@ Une vente au comptoir est payée tout de suite, donc son paiement voyage dans `v
 
 ## Pas encore là
 
-- Le reçu et son numéro : la règle attend l'avis d'un comptable malien.
-- La TVA : la colonne `taux_tva` existe et vaut zéro.
+- L'adresse, le téléphone et le NIF de l'imprimerie sur le reçu, et le nom du client.
 - Les prix par palier de quantité automatiques.
 - L'accord du propriétaire à distance pour un prix sous le minimum : il doit faire la vente avec son compte.

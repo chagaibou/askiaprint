@@ -821,6 +821,12 @@ export interface components {
             avant: components["schemas"]["Avant"];
         };
         /**
+         * @description * `0` - 0
+         *     * `18` - 18
+         * @enum {integer}
+         */
+        TauxTvaEnum: 0 | 18;
+        /**
          * @description * `feuille` - Feuille
          *     * `piece` - Pièce
          *     * `tube` - Tube
@@ -842,6 +848,8 @@ export interface components {
         Vente: {
             /** Format: uuid */
             readonly id: string;
+            numero: number;
+            numero_provisoire: string | null;
             /** Format: uuid */
             boutique_id: string;
             mode_paiement: components["schemas"]["ModePaiementEnum"];
@@ -851,6 +859,11 @@ export interface components {
              * Format: int64
              */
             total: number;
+            /**
+             * Dont TVA, en FCFA
+             * Format: int64
+             */
+            montant_tva?: number;
             /** Format: date-time */
             readonly cree_le: string;
             vendeur: string;
@@ -870,6 +883,9 @@ export interface components {
             boutique_id: string;
             mode_paiement: components["schemas"]["ModePaiementEnum"];
             reference_externe: string;
+            /** @default 0 */
+            taux_tva: components["schemas"]["TauxTvaEnum"];
+            numero_appareil?: number | null;
             lignes: components["schemas"]["LigneCreerRequest"][];
         };
         /** @description Les ventes annulées ne comptent dans aucun chiffre, sauf `annulations`. */
@@ -879,6 +895,7 @@ export interface components {
             /** @description Nombre de ventes à un autre prix. */
             prix_changes: number;
             ecart_tarifs: number;
+            montant_tva: number;
             par_mode: components["schemas"]["ModeVentes"][];
             par_jour: components["schemas"]["JourVentes"][];
             par_prestation: components["schemas"]["PrestationVendue"][];

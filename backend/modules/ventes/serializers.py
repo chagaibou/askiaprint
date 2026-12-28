@@ -4,6 +4,9 @@ from modules.catalogue.services import PRIX_MAX
 
 from .models import Annulation, Ligne, ModePaiement, Vente
 
+# Sans TVA, ou le taux normal au Mali. Le vendeur choisit pour chaque vente.
+TAUX_TVA = (0, 18)
+
 
 class LigneSerializer(serializers.ModelSerializer):
     prestation_id = serializers.UUIDField()
@@ -32,6 +35,7 @@ class AnnulationSerializer(serializers.ModelSerializer):
 
 class VenteSerializer(serializers.ModelSerializer):
     boutique_id = serializers.UUIDField()
+    numero_provisoire = serializers.CharField(allow_null=True)
     vendeur = serializers.CharField(source="cree_par.nom")
     appareil = serializers.CharField(source="appareil.code")
     lignes = LigneSerializer(many=True)
@@ -41,10 +45,13 @@ class VenteSerializer(serializers.ModelSerializer):
         model = Vente
         fields = [
             "id",
+            "numero",
+            "numero_provisoire",
             "boutique_id",
             "mode_paiement",
             "reference_externe",
             "total",
+            "montant_tva",
             "cree_le",
             "vendeur",
             "appareil",
@@ -64,6 +71,11 @@ class VenteCreerSerializer(serializers.Serializer):
     boutique_id = serializers.UUIDField()
     mode_paiement = serializers.ChoiceField(choices=ModePaiement.choices)
     reference_externe = serializers.CharField(max_length=60, allow_blank=True)
+    # Absents des ventes d'un appareil pas encore mis à jour.
+    taux_tva = serializers.ChoiceField(choices=TAUX_TVA, default=0)
+    numero_appareil = serializers.IntegerField(
+        min_value=1, max_value=999_999_999, allow_null=True, default=None
+    )
     lignes = LigneCreerSerializer(many=True, allow_empty=False, max_length=50)
 
 

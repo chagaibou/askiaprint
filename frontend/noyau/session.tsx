@@ -30,6 +30,20 @@ function identifiantAppareil(organisationId: string): string {
   return id;
 }
 
+/**
+ * Le rang du prochain reçu fait sur cet appareil. Il est rangé à côté de l'identifiant de
+ * l'appareil : ils sont partagés par toutes les personnes, et s'effacent ensemble.
+ */
+function prochainNumeroDeRecu(organisationId: string): Promise<number> {
+  const cle = `askiaprint.recus.${organisationId}`;
+  // Deux onglets ne doivent pas prendre le même numéro.
+  return navigator.locks.request(cle, () => {
+    const numero = Number(localStorage.getItem(cle) ?? 0) + 1;
+    localStorage.setItem(cle, String(numero));
+    return numero;
+  });
+}
+
 interface Session {
   moi: Moi;
   base: BaseLocale;
@@ -37,6 +51,7 @@ interface Session {
   etat: EtatSynchronisation;
   peut: (permission?: string) => boolean;
   ecrire: (type: string, donnees: Record<string, unknown>) => Promise<void>;
+  prochainNumero: () => Promise<number>;
   synchroniserMaintenant: () => Promise<void>;
   seDeconnecter: () => Promise<void>;
 }
@@ -147,6 +162,7 @@ export function SessionProvider({ modules, children }: { modules: ManifesteModul
         await enregistrerOperation(base, type, donnees);
         void synchroniserMaintenant();
       },
+      prochainNumero: () => prochainNumeroDeRecu(moi.organisation.id),
       synchroniserMaintenant,
       seDeconnecter: async () => {
         await api.POST("/api/v1/deconnexion");

@@ -1,11 +1,17 @@
 from modules.catalogue.services import obtenir_prestations
 from noyau.evenements.services import publier
+from noyau.numerotation.services import numero_suivant
 from noyau.organisations.services import boutique_existe
 from noyau.registre import Resultat
 from noyau.synchronisation.services import RefusOperation
 
 from .models import Annulation, Ligne, Vente
 from .serializers import VenteSerializer
+
+
+def calculer_tva(hors_taxe: int, taux: int) -> int:
+    """Arrondie au franc le plus proche, comme sur l'appareil (`calculerMontants`)."""
+    return (hors_taxe * taux + 50) // 100
 
 
 def creer(donnees: dict) -> Resultat:
@@ -24,12 +30,18 @@ def creer(donnees: dict) -> Resultat:
     if any(ligne["prestation_id"] not in prestations for ligne in donnees["lignes"]):
         raise RefusOperation("Une prestation de cette vente n'existe pas dans le catalogue.")
 
+    hors_taxe = sum(ligne["quantite"] * ligne["prix_unitaire"] for ligne in donnees["lignes"])
+    taux_tva = donnees["taux_tva"]
+    montant_tva = calculer_tva(hors_taxe, taux_tva)
     vente = Vente.objects.create(
         id=donnees["id"],
         boutique_id=donnees["boutique_id"],
         mode_paiement=donnees["mode_paiement"],
         reference_externe=donnees["reference_externe"],
-        total=sum(ligne["quantite"] * ligne["prix_unitaire"] for ligne in donnees["lignes"]),
+        total=hors_taxe + montant_tva,
+        montant_tva=montant_tva,
+        numero=numero_suivant("recu"),
+        numero_appareil=donnees["numero_appareil"],
     )
     for rang, ligne in enumerate(donnees["lignes"], start=1):
         prestation = prestations[ligne["prestation_id"]]
@@ -42,6 +54,7 @@ def creer(donnees: dict) -> Resultat:
             prix_unitaire=ligne["prix_unitaire"],
             prix_catalogue=prestation["prix_unitaire"],
             prix_minimum=prestation["prix_minimum"],
+            taux_tva=taux_tva,
             montant=ligne["quantite"] * ligne["prix_unitaire"],
         )
     apres = VenteSerializer(vente).data

@@ -59,6 +59,7 @@ function Chiffres({ tableau, periode }: { tableau: Tableau; periode: Periode }) 
         <p className="text-sm text-texte-secondaire">
           {ventes.nombre} vente{ventes.nombre > 1 && "s"}
         </p>
+        {ventes.montant_tva > 0 && <p className="text-sm">Dont TVA à reverser : {formaterMontant(ventes.montant_tva)}</p>}
         <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
           {MODES.map(({ code, libelle }) => (
             <div key={code}>
@@ -83,9 +84,9 @@ function Chiffres({ tableau, periode }: { tableau: Tableau; periode: Periode }) 
           </Carte>
           <Carte>
             <h2 className="text-sm text-texte-secondaire">Ventes moins dépenses</h2>
-            <p className="text-3xl font-semibold">{formaterMontant(ventes.total - depenses.total)}</p>
+            <p className="text-3xl font-semibold">{formaterMontant(ventes.total - ventes.montant_tva - depenses.total)}</p>
             <p className="text-sm text-texte-secondaire">
-              Ce n’est pas le bénéfice : un achat de papier compte en entier le jour où il est payé.
+              {ventes.montant_tva > 0 && "TVA déjà retirée. "}Ce n’est pas le bénéfice : un achat de papier compte en entier le jour où il est payé.
             </p>
           </Carte>
         </div>
@@ -93,7 +94,7 @@ function Chiffres({ tableau, periode }: { tableau: Tableau; periode: Periode }) 
       <ASurveiller tableau={tableau} />
       <Repartition
         id="prestations"
-        titre="Ce qui se vend le mieux"
+        titre={ventes.montant_tva > 0 ? "Ce qui se vend le mieux, hors TVA" : "Ce qui se vend le mieux"}
         lignes={ventes.par_prestation.map(({ prestation_id, nom, quantite, total }) => ({
           code: prestation_id,
           libelle: nom,

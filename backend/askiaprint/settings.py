@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "noyau.audit",
     "noyau.evenements",
     "noyau.synchronisation",
+    "noyau.numerotation",
     *MODULES_METIER,
 ]
 

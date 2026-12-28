@@ -752,6 +752,12 @@ export interface components {
          */
         StatutEnum: "appliquee" | "refusee";
         /**
+         * @description * `0` - 0
+         *     * `18` - 18
+         * @enum {integer}
+         */
+        TauxTvaEnum: 0 | 18;
+        /**
          * @description * `feuille` - Feuille
          *     * `piece` - Pièce
          *     * `tube` - Tube
@@ -765,6 +771,8 @@ export interface components {
         Vente: {
             /** Format: uuid */
             readonly id: string;
+            numero: number;
+            numero_provisoire: string | null;
             /** Format: uuid */
             boutique_id: string;
             mode_paiement: components["schemas"]["ModePaiementEnum"];
@@ -774,6 +782,11 @@ export interface components {
              * Format: int64
              */
             total: number;
+            /**
+             * Dont TVA, en FCFA
+             * Format: int64
+             */
+            montant_tva?: number;
             /** Format: date-time */
             readonly cree_le: string;
             vendeur: string;
@@ -793,6 +806,9 @@ export interface components {
             boutique_id: string;
             mode_paiement: components["schemas"]["ModePaiementEnum"];
             reference_externe: string;
+            /** @default 0 */
+            taux_tva: components["schemas"]["TauxTvaEnum"];
+            numero_appareil?: number | null;
             lignes: components["schemas"]["LigneCreerRequest"][];
         };
     };

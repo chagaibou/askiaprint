@@ -34,6 +34,7 @@ Tout passe par ce chemin, même avec une bonne connexion. Il n'y a donc qu'une s
 | Audit | Le journal que personne ne peut modifier | « Awa a changé le téléphone de Moussa » |
 | Événements | Le haut-parleur | `client.cree`, `vente.validee` |
 | Synchronisation | Reçoit les opérations des appareils | La saisie de 10 h 12 envoyée à 11 h |
+| Numérotation | Donne les numéros qui se suivent | Le reçu n° 000045, après le 000044 |
 
 ## Les protections, et pourquoi elles tiennent
 
@@ -51,7 +52,3 @@ Tout passe par ce chemin, même avec une bonne connexion. Il n'y a donc qu'une s
 
 - **Une panne imprévue du serveur arrête la file.** Si une opération provoque un bug, les suivantes attendent sur l'appareil, pour respecter l'ordre. Rien n'est perdu, mais la file ne repart qu'une fois le bug corrigé. Un refus normal, lui, ne bloque pas la suite.
 - **L'heure vient de l'appareil.** Le journal garde aussi l'heure de réception par le serveur, ce qui permet de repérer un téléphone mal réglé.
-
-## Ce qui reste à décider
-
-La numérotation des reçus hors ligne n'est pas construite. Chaque appareil a déjà son code (T1, T2), qui servira au numéro provisoire, mais la règle définitive attend la confirmation d'un comptable malien.

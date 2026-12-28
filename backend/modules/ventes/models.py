@@ -18,7 +18,14 @@ class Vente(ModeleTrace):
     mode_paiement = models.CharField(max_length=20, choices=ModePaiement.choices)
     # Numéro de transaction Mobile Money, saisi à la main en V1.
     reference_externe = models.CharField(max_length=60, blank=True)
+    # Ce que le client a payé, TVA comprise s'il y en a une.
     total = models.PositiveBigIntegerField("total en FCFA")
+    montant_tva = models.PositiveBigIntegerField("dont TVA, en FCFA", default=0)
+    # Le numéro définitif du reçu, donné à la réception : une seule suite par imprimerie.
+    numero = models.PositiveIntegerField()
+    # Le rang du reçu sur l'appareil (12 donne « T1-000012 »), imprimé avant la réception.
+    # Vide pour une vente envoyée par une version de l'application sans reçus.
+    numero_appareil = models.PositiveIntegerField(null=True)
     # `cree_le` est l'heure de la vente sur l'appareil, `recue_le` celle de son arrivée ici.
     recue_le = models.DateTimeField(auto_now_add=True)
 
@@ -27,9 +34,18 @@ class Vente(ModeleTrace):
             models.Index(fields=["organisation", "cree_le"]),
             models.Index(fields=["organisation", "recue_le"]),
         ]
+        constraints = [
+            models.UniqueConstraint(fields=["organisation", "numero"], name="vente_numero_unique")
+        ]
 
     def __str__(self):
         return f"{self.total} FCFA"
+
+    @property
+    def numero_provisoire(self):
+        if self.numero_appareil is None:
+            return None
+        return f"{self.appareil.code}-{self.numero_appareil:06d}"
 
 
 class Ligne(ModeleIsole):
@@ -49,7 +65,7 @@ class Ligne(ModeleIsole):
     prix_catalogue = models.PositiveIntegerField()
     # Le minimum du catalogue ce jour-là, s'il y en a un.
     prix_minimum = models.PositiveIntegerField(null=True)
-    # En pourcentage. Toujours zéro tant que la règle de TVA n'est pas décidée.
+    # En pourcentage, zéro sans TVA. Les prix et le montant de la ligne sont hors taxe.
     taux_tva = models.PositiveSmallIntegerField(default=0)
     montant = models.PositiveBigIntegerField()
 

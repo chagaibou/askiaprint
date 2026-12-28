@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projeterPrestations } from "@/modules/catalogue/donnees";
-import { estSousMinimum, estSurLAppareil, projeterVentes, resumer, saisirChiffres, type Vente } from "@/modules/ventes/donnees";
+import { calculerMontants, estSousMinimum, estSurLAppareil, numeroRecu, projeterVentes, resumer, saisirChiffres, type Vente } from "@/modules/ventes/donnees";
 import { formaterMontant, jourDe } from "@/noyau/format";
 import type { FicheLocale, OperationLocale } from "@/noyau/local/base";
 
@@ -111,4 +111,28 @@ it("garde sept jours sur l'appareil, à l'heure de Bamako", () => {
 
 it("écrit les montants sans coupure de ligne possible", () => {
   expect(formaterMontant(12500)).toMatch(/^12[\u00a0\u202f]500\u00a0FCFA$/);
+});
+
+it("ajoute la TVA seulement si elle est demandée, arrondie comme sur le serveur", () => {
+  expect(calculerMontants(saisie.lignes, 0)).toEqual({ horsTaxe: 1000, tva: 0, total: 1000 });
+  expect(calculerMontants([{ quantite: 41, prix_unitaire: 25 }], 18)).toEqual({ horsTaxe: 1025, tva: 185, total: 1210 });
+  const ventes = projeter(
+    [],
+    [
+      operation("vente.creer", { ...saisie, taux_tva: 18 }),
+      operation("vente.creer", { ...saisie, id: "v2", taux_tva: 0 }),
+      operation("vente.creer", { ...saisie, id: "v3", taux_tva: 18 }),
+      operation("vente.annuler", { id: "v3", motif: "Erreur" }),
+    ],
+  );
+  expect(resumer(ventes)).toMatchObject({ total: 2180, tva: 180 });
+});
+
+it("montre le numéro provisoire, puis le définitif", () => {
+  const creation = operation("vente.creer", { ...saisie, numero_appareil: 12 });
+  const [vente] = projeterVentes([], [creation], "Awa", prestations, "T2");
+  expect(numeroRecu(vente)).toBe("Reçu provisoire T2-000012");
+  const [recue] = projeter([fiche({ ...vente, numero: 45 })], [creation]);
+  expect(numeroRecu(recue)).toBe("Reçu n° 000045");
+  expect(recue.numero_provisoire).toBe("T2-000012");
 });

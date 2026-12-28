@@ -5,11 +5,13 @@ import { House, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useImprimerie } from "../imprimerie";
 import { useSession } from "../session";
 import { Statut } from "../ui";
 
 export function Cadre({ children }: { children: ReactNode }) {
   const { moi, modules, peut, etat, seDeconnecter } = useSession();
+  const nom = useImprimerie()?.nom ?? moi.organisation.nom;
   const chemin = usePathname();
   const liens = [
     { chemin: "/", libelle: "Accueil", icone: House },
@@ -20,7 +22,7 @@ export function Cadre({ children }: { children: ReactNode }) {
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col print:block print:min-h-0">
       <header className="flex print:hidden items-center justify-between gap-3 border-b border-trait bg-carte px-4 py-2">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{moi.organisation.nom}</p>
+          <p className="truncate font-semibold">{nom}</p>
           <p className="truncate text-sm text-texte-secondaire">{moi.nom}</p>
         </div>
         <div className="flex items-center gap-1">

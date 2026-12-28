@@ -29,7 +29,7 @@ Tout passe par ce chemin, même avec une bonne connexion. Il n'y a donc qu'une s
 
 | Brique | Son rôle | Exemple |
 | --- | --- | --- |
-| Organisations | Sépare les imprimeries | AskiaTech ne verra jamais les clients d'une autre |
+| Organisations | Sépare les imprimeries, garde leur nom et leurs coordonnées | AskiaTech ne verra jamais les clients d'une autre |
 | Identité | Qui se connecte, avec quel rôle et quel appareil | L'opérateur voit les clients, mais ne peut pas en ajouter |
 | Audit | Le journal que personne ne peut modifier | « Awa a changé le téléphone de Moussa » |
 | Événements | Le haut-parleur | `client.cree`, `vente.validee` |

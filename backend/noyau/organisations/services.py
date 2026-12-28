@@ -2,9 +2,11 @@ from uuid import UUID
 
 from django.db import transaction
 
+from noyau.contexte import contexte_actuel
 from noyau.registre import Module, registre
 
-from .models import Boutique, ModuleActif
+from .models import Boutique, ModuleActif, Organisation
+from .serializers import ImprimerieSerializer
 
 
 def modules_actifs() -> list[Module]:
@@ -22,6 +24,14 @@ def activer_module(code: str) -> None:
     for dependance in module.dependances:
         activer_module(dependance)
     ModuleActif.objects.get_or_create(code=code)
+
+
+def lire_imprimerie(modifies_depuis=None) -> list[dict]:
+    """Une seule fiche : le nom et les coordonnées, gardés sur l'appareil pour les reçus."""
+    imprimeries = Organisation.objects.filter(id=contexte_actuel().organisation_id)
+    if modifies_depuis is not None:
+        imprimeries = imprimeries.filter(modifie_le__gte=modifies_depuis)
+    return ImprimerieSerializer(imprimeries, many=True).data
 
 
 def boutique_existe(boutique_id: UUID) -> bool:

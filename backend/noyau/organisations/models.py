@@ -10,7 +10,12 @@ class Organisation(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nom = models.CharField(max_length=120)
+    # Imprimés sur les reçus, s'ils sont remplis.
+    adresse = models.CharField(max_length=200, blank=True)
+    telephone = models.CharField(max_length=60, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
+    version = models.PositiveIntegerField(default=1, editable=False)
+    modifie_le = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.nom

@@ -1,0 +1,61 @@
+#!/bin/sh
+# Sauvegarde chiffrée de la base hors du serveur, puis essai de restauration.
+set -eu
+set -o pipefail
+
+VERIFICATION=askiaprint_verification
+
+compter() {
+  psql -d "$1" -XAtc "SELECT (SELECT count(*) FROM pg_tables WHERE schemaname = 'public') || ' tables, '
+    || (SELECT count(*) FROM organisations_organisation) || ' imprimerie(s)'"
+}
+
+terminer() {
+  code=$?
+  dropdb --if-exists --force "$VERIFICATION" >/dev/null 2>&1 || true
+  if [ "$code" -eq 0 ]; then
+    signaler ok
+  else
+    echo "ÉCHEC de la sauvegarde."
+    signaler error
+  fi
+}
+
+# Sur un serveur neuf, une sauvegarde vide deviendrait la plus récente, celle qu'on restaure.
+if [ "$(psql -XAtc "SELECT to_regclass('organisations_organisation') IS NOT NULL")" = f ] ||
+  [ "$(psql -XAtc 'SELECT count(*) FROM organisations_organisation')" = 0 ]; then
+  echo "Aucune imprimerie dans la base : rien à sauvegarder."
+  exit 0
+fi
+trap terminer EXIT
+
+# Le code 10 veut dire « ce dépôt n'existe pas encore ». Les autres erreurs arrêtent tout.
+code=0
+restic cat config >/dev/null || code=$?
+if [ "$code" -eq 10 ]; then
+  restic init
+elif [ "$code" -ne 0 ]; then
+  exit "$code"
+fi
+
+# Retire les verrous laissés par une sauvegarde interrompue.
+restic unlock
+# restic compresse lui-même, et n'envoie que ce qui a changé depuis la veille.
+restic backup --host askiaprint --tag base --stdin-filename askiaprint.dump \
+  --stdin-from-command -- pg_dump --format=custom --compress=0
+
+# Une sauvegarde qu'on n'a jamais relue n'en est pas une : on la restaure à côté.
+dropdb --if-exists --force "$VERIFICATION"
+createdb "$VERIFICATION"
+restic dump --host askiaprint --tag base latest /askiaprint.dump |
+  pg_restore --no-owner --no-acl --exit-on-error -d "$VERIFICATION"
+attendu=$(compter "$PGDATABASE")
+obtenu=$(compter "$VERIFICATION")
+if [ "$attendu" != "$obtenu" ]; then
+  echo "La sauvegarde relue contient $obtenu, la base $attendu."
+  exit 1
+fi
+
+restic forget --host askiaprint --tag base --prune \
+  --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12
+echo "Sauvegarde faite et relue : $obtenu."

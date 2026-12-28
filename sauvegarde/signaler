@@ -1,0 +1,16 @@
+#!/bin/sh
+# Dit à Sentry si la sauvegarde a réussi : signaler ok | error.
+# Sentry prévient aussi quand il ne reçoit rien, par exemple si le serveur est éteint.
+set -eu
+[ -n "${SENTRY_DSN:-}" ] || exit 0
+
+# Un DSN s'écrit https://CLE@HOTE/PROJET.
+protocole=${SENTRY_DSN%%://*}
+reste=${SENTRY_DSN#*://}
+cle=${reste%%@*}
+adresse=${reste#*@}
+
+wget -q -T 20 -O /dev/null --header 'Content-Type: application/json' \
+  --post-data "{\"status\": \"$1\", \"monitor_config\": {\"schedule\": {\"type\": \"crontab\", \"value\": \"0 2 * * *\"}, \"checkin_margin\": 60, \"timezone\": \"Africa/Bamako\"}}" \
+  "$protocole://${adresse%/*}/api/${adresse##*/}/cron/sauvegarde/$cle/" ||
+  echo "Sentry n'a pas pu être prévenu (état : $1)."

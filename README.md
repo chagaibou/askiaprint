@@ -10,6 +10,7 @@ Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients
 - [Les dépenses](docs/depenses.md) : noter un achat ou de l'argent remis au propriétaire
 - [Le stock](docs/stock.md) : acheter, compter, et voir ce qui manque
 - [Le tableau de bord](docs/tableau-de-bord.md) : ce que voit le propriétaire, et comment lire les chiffres
+- [Sauvegardes et suivi des erreurs](docs/sauvegardes.md) : préparer, restaurer, être prévenu
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
 ## Essayer AskiaPrint sans rien installer
@@ -54,6 +55,7 @@ docker compose exec backend python manage.py activer_module tableau --organisati
 | Tests du serveur | `docker compose run --rm migration pytest` |
 | Règles entre modules | `docker compose run --rm migration lint-imports` |
 | Tests de l'application | `docker compose exec frontend npm test` |
+| Sauvegarde et restauration | `sauvegarde/essayer.sh` |
 | Style et types | `docker compose exec frontend sh -c "npm run lint && npm run types"` |
 
 GitHub relance tout cela à chaque pull request, plus un test de bout en bout qui coupe le réseau, saisit un client et des ventes, et vérifie que tout arrive au serveur.
@@ -74,15 +76,16 @@ cp .env.example .env   # puis changer toutes les valeurs, DOMAINE compris
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-Caddy obtient le certificat HTTPS tout seul. **Avant d'y mettre les données d'une vraie imprimerie**, il reste à ajouter la sauvegarde chiffrée de chaque nuit et le suivi des erreurs.
+Caddy obtient le certificat HTTPS tout seul. La base est sauvegardée chaque nuit hors du serveur, et les pannes sont signalées par e-mail : [préparer les deux](docs/sauvegardes.md) avant le premier démarrage. **Avant d'y mettre les données d'une vraie imprimerie**, faire un essai de restauration sur ce serveur.
 
 ## Organisation du dépôt
 
 ```
 backend/
-  noyau/       organisations, identité, audit, événements, synchronisation, numérotation
+  noyau/       organisations, identité, audit, événements, synchronisation, numérotation, suivi des erreurs
   modules/     un dossier par module métier (caisse, catalogue, clients, depenses, stock, tableau, ventes)
 frontend/
   noyau/       session, base locale, file d'envoi, écrans communs, composants
   modules/     les écrans de chaque module
+sauvegarde/    copie chiffrée de la base chaque nuit, et sa restauration
 ```

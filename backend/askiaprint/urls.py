@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/sante", sante),
     path("api/v1/", include("noyau.identite.urls")),
     path("api/v1/", include("noyau.audit.urls")),
+    path("api/v1/", include("noyau.suivi.urls")),
     path("api/v1/synchronisation/", include("noyau.synchronisation.urls")),
     # Chaque module apporte ses routes sous /api/v1/<code du module>/.
     *[

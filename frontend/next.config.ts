@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Le code est public. Sans ces fichiers, une erreur signalée ne dit pas de quelle ligne elle vient.
+  productionBrowserSourceMaps: true,
   // L'API garde ses adresses telles quelles, barre finale comprise.
   skipTrailingSlashRedirect: true,
   // En production, Caddy envoie /api directement au backend.

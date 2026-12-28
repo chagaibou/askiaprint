@@ -5,7 +5,7 @@
 Imagine l'imprimerie comme un bâtiment.
 
 - Le **noyau**, ce sont les murs, l'électricité et la porte d'entrée. Il sait qui entre, note ce qui se passe et transporte les messages. Il ne sait pas ce qu'est une photocopie.
-- Un **module**, c'est un atelier qu'on installe dans le bâtiment : Clients, Catalogue, Ventes, Dépenses, Caisse et Stock.
+- Un **module**, c'est un atelier qu'on installe dans le bâtiment : Clients, Catalogue, Ventes, Dépenses, Caisse, Stock et Tableau de bord.
 - Un **événement**, c'est une annonce au haut-parleur : « une vente vient d'être validée ». Celui qui annonce ne sait pas qui écoute.
 
 Dans un monolithe simple, le code de la vente appellerait directement le stock, puis la caisse, puis les marges. Chaque nouveauté obligerait à rouvrir le code de la vente. Ici, la vente fait son annonce et s'arrête là. Quand le module Marges arrivera en V2, il écoutera la même annonce, et le code de la vente ne bougera pas.

@@ -1,16 +1,16 @@
 """Service public du module Stock : la seule porte d'entrée pour les autres modules."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.db.models import Min, Q
 from django.utils import timezone
 
-from .models import Article, Composition, Mouvement, Nature, Saisie
+from .models import Article, Composition, LigneComposition, Mouvement, Nature, Saisie
 from .niveaux import dernier_comptage, niveau_article
 from .serializers import ArticleAvecNiveauxSerializer, CompositionSerializer, SaisieSerializer
 
-__all__ = ["niveau_article"]
+__all__ = ["SaisieSerializer", "lister_comptages_en_ecart", "niveau_article"]
 
 JOURS_SUR_L_APPAREIL = 31
 SAISIES_PAR_PAGE = 30
@@ -34,6 +34,22 @@ def _saisies():
 def lister_saisies_avant(article_id: UUID, avant) -> list[dict]:
     saisies = _saisies().filter(article_id=article_id, cree_le__lt=avant)
     return [decrire_saisie(saisie) for saisie in saisies[:SAISIES_PAR_PAGE]]
+
+
+def lister_comptages_en_ecart(debut: datetime, fin: datetime) -> list[dict]:
+    """Les comptages d'une période, `fin` non comprise, qui n'ont pas trouvé la quantité attendue.
+
+    Seulement les articles consommés par une prestation : pour une colle, une baisse est normale.
+    """
+    comptages = _saisies().filter(
+        nature=Nature.COMPTAGE,
+        annulation__isnull=True,
+        cree_le__gte=debut,
+        cree_le__lt=fin,
+        article_id__in=LigneComposition.objects.values("article_id"),
+    )
+    saisies = [decrire_saisie(comptage) for comptage in comptages]
+    return [s for s in saisies if not s["premier"] and s["quantite"] != s["attendu"]]
 
 
 def _articles_touches(depuis) -> dict:

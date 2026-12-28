@@ -1,13 +1,22 @@
 """Service public du module Caisse : la seule porte d'entrée pour les autres modules."""
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from .models import Mouvement, Moyen, Session
 from .serializers import CaisseSerializer
+
+__all__ = [
+    "CaisseSerializer",
+    "decrire",
+    "decrire_clotures",
+    "lister_caisses_avant",
+    "lister_caisses_recentes",
+    "obtenir_caisse",
+]
 
 # Un mois de caisses reste sur l'appareil : il y en a une par jour, c'est peu.
 JOURS_SUR_L_APPAREIL = 31
@@ -111,6 +120,16 @@ def obtenir_caisse(session_id) -> dict:
 
 def lister_caisses_avant(avant) -> list[dict]:
     return [decrire(s) for s in _sessions().filter(cree_le__lt=avant)[:CAISSES_PAR_PAGE]]
+
+
+def decrire_clotures(debut: datetime, fin: datetime) -> dict:
+    """Les caisses clôturées pendant une période, `fin` non comprise, et celles en écart."""
+    sessions = _sessions().filter(cloture__cree_le__gte=debut, cloture__cree_le__lt=fin)
+    caisses = [decrire(session) for session in sessions]
+    return {
+        "clotures": len(caisses),
+        "en_ecart": [c for c in caisses if any(ligne["ecart"] for ligne in c["lignes"])],
+    }
 
 
 def _ids_modifies(sessions, depuis) -> set:

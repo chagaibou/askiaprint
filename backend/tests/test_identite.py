@@ -28,6 +28,7 @@ def test_connexion_renvoie_le_profil_et_laisse_une_trace(askia):
         "depenses",
         "caisse",
         "stock",
+        "tableau",
     ]
     assert "audit.voir" in reponse.data["permissions"]
     assert [b["nom"] for b in reponse.data["boutiques"]] == ["Boutique principale"]

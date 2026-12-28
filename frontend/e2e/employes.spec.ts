@@ -81,14 +81,14 @@ test("un vendeur ajouté par le propriétaire vend et tient la caisse, sans voir
   await awa.getByRole("button", { name: "Clôturer", exact: true }).click();
   await expect(awa.getByText("Caisse fermée", { exact: true })).toBeVisible();
   await expect(awa.getByRole("main")).not.toContainText(/manque|en trop|Attendu/);
-  await expect(awa.getByRole("status").first()).toHaveText("À jour");
-  await page.getByRole("link", { name: "Caisse", exact: true }).click();
-  await page.reload();
+  // « À jour » peut dater d'avant le clic : on regarde ce qui reste à envoyer.
+  await awa.getByRole("link", { name: "Envois", exact: true }).click();
+  await expect(awa.getByText("Tout est enregistré sur le serveur.")).toBeVisible();
+  await page.goto("/caisse");
   await expect(page.getByRole("listitem").filter({ hasText: `Par ${nom}` }).first()).toContainText(/il manque 500\sFCFA/);
 
   // Elle part : son compte est désactivé, sa vente reste à son nom.
-  await page.getByRole("link", { name: "Employés", exact: true }).click();
-  await page.reload();
+  await page.goto("/employes");
   await expect(fiche).toContainText("Actif");
   await fiche.click();
   await page.getByRole("button", { name: "Désactiver le compte" }).click();

@@ -22,7 +22,7 @@ Espèces est choisi d'avance. Pour Orange Money ou Moov Money, il y a une touche
 | Annuler sa propre vente, avec un motif | oui | oui | oui | non |
 | Annuler la vente d'un autre, avec un motif | oui | oui | non | non |
 
-Le vendeur voit les prix sur l'écran de vente, pas l'écran des tarifs. S'il annule une de ses ventes, le motif est obligatoire : la vente reste visible, barrée, avec son nom, l'heure et le motif, et le journal du propriétaire en garde la trace.
+Le vendeur voit les prix sur l'écran de vente, pas l'écran des tarifs. S'il annule une de ses ventes, le motif est obligatoire : la vente reste visible, barrée, avec son nom, l'heure et le motif, et le propriétaire la retrouve dans son journal et son tableau de bord.
 
 Ces règles sont dans les fichiers `manifeste.py` des deux modules : une ligne à changer.
 

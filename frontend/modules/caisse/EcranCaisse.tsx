@@ -160,7 +160,8 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
     try {
       await ecrire("caisse.cloturer", {
         id: caisse.id,
-        comptes: lignes.map(({ moyen, compte }) => ({ moyen, montant: compte })),
+        // Pas depuis `lignes` : elles sont vides pour un vendeur.
+        comptes: MOYENS.map(({ code }) => ({ moyen: code, montant: comptes[code] ?? 0 })),
         explication: controle && enEcart ? explication.trim() : "",
       });
       onFermer();

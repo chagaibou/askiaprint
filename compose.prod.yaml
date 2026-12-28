@@ -2,12 +2,31 @@
 x-site: &site
   ALLOWED_HOSTS: ${DOMAINE:?Indiquer DOMAINE dans .env},localhost
   CSRF_TRUSTED_ORIGINS: https://${DOMAINE}
+  SENTRY_DSN: ${SENTRY_DSN:?Indiquer SENTRY_DSN dans .env, voir docs/sauvegardes.md}
 
 services:
   backend:
     environment: *site
   worker:
     environment: *site
+
+  # Copie chiffrée de la base hors du serveur, chaque nuit. Voir docs/sauvegardes.md.
+  sauvegarde:
+    build: ./sauvegarde
+    init: true
+    environment:
+      PGHOST: base
+      PGUSER: askiaprint
+      PGDATABASE: askiaprint
+      PGPASSWORD: ${MOT_DE_PASSE_BASE}
+      RESTIC_REPOSITORY: ${SAUVEGARDE_DEPOT:?Indiquer SAUVEGARDE_DEPOT dans .env, voir docs/sauvegardes.md}
+      RESTIC_PASSWORD: ${SAUVEGARDE_PHRASE:?Indiquer SAUVEGARDE_PHRASE dans .env, voir docs/sauvegardes.md}
+      AWS_ACCESS_KEY_ID: ${SAUVEGARDE_CLE:-}
+      AWS_SECRET_ACCESS_KEY: ${SAUVEGARDE_CLE_SECRETE:-}
+      SENTRY_DSN: ${SENTRY_DSN}
+    depends_on:
+      migration: { condition: service_completed_successfully }
+    restart: unless-stopped
 
   caddy:
     image: caddy:2-alpine

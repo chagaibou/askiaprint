@@ -121,6 +121,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/erreurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reçoit les erreurs des appareils, réservé aux personnes connectées. */
+        post: operations["erreurs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal": {
         parameters: {
             query?: never;
@@ -551,6 +568,14 @@ export interface components {
             survenu_le: string;
             /** Format: date-time */
             readonly enregistre_le: string;
+        };
+        ErreurApplicationRequest: {
+            nom: string;
+            message: string;
+            pile: string;
+            ecran: string;
+            /** Format: date-time */
+            survenue_le: string;
         };
         Explication: {
             par: string;
@@ -1055,6 +1080,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Depense"][];
                 };
+            };
+        };
+    };
+    erreurs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErreurApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

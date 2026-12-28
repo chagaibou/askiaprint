@@ -1,0 +1,28 @@
+#!/bin/sh
+# Remet la base dans l'état d'une sauvegarde : restaurer [identifiant, « latest » sinon].
+# La base actuelle est renommée, jamais effacée. Voir docs/sauvegardes.md.
+set -eu
+set -o pipefail
+
+choix=${1:-latest}
+nouvelle=${PGDATABASE}_restauree
+ancienne=${PGDATABASE}_avant_$(date +%Y%m%d_%H%M%S)
+
+# Le worker garde une connexion ouverte : sa présence dit que l'application n'est pas arrêtée.
+connexions=$(psql -d postgres -XAtc "SELECT count(*) FROM pg_stat_activity WHERE datname = '$PGDATABASE'")
+if [ "$connexions" != 0 ]; then
+  echo "L'application utilise encore la base. L'arrêter d'abord : docker compose stop backend worker"
+  exit 1
+fi
+
+dropdb --if-exists --force "$nouvelle"
+createdb "$nouvelle"
+restic dump --host askiaprint --tag base "$choix" /askiaprint.dump |
+  pg_restore --no-owner --no-acl --exit-on-error -d "$nouvelle"
+
+psql -d postgres -X -v ON_ERROR_STOP=1 --single-transaction -q <<SQL
+ALTER DATABASE "$PGDATABASE" RENAME TO "$ancienne";
+ALTER DATABASE "$nouvelle" RENAME TO "$PGDATABASE";
+SQL
+echo "Base restaurée. L'ancienne est gardée sous le nom $ancienne."
+echo "Relancer l'application pour finir : docker compose up -d"

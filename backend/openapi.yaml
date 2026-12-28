@@ -137,6 +137,23 @@ paths:
                 items:
                   $ref: '#/components/schemas/Depense'
           description: ''
+  /api/v1/erreurs:
+    post:
+      operationId: erreurs_create
+      description: Reçoit les erreurs des appareils, réservé aux personnes connectées.
+      tags:
+      - erreurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ErreurApplicationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/journal:
     get:
       operationId: journal_retrieve
@@ -1074,6 +1091,32 @@ components:
       - objet_id
       - objet_type
       - survenu_le
+    ErreurApplicationRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        message:
+          type: string
+          maxLength: 500
+        pile:
+          type: string
+          maxLength: 5000
+        ecran:
+          type: string
+          minLength: 1
+          maxLength: 200
+        survenue_le:
+          type: string
+          format: date-time
+      required:
+      - ecran
+      - message
+      - nom
+      - pile
+      - survenue_le
     Explication:
       type: object
       properties:

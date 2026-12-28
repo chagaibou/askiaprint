@@ -4,6 +4,8 @@ from pathlib import Path
 
 import environ
 
+from noyau.suivi.services import demarrer as demarrer_suivi
+
 env = environ.Env()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -81,7 +83,10 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"connexion": env("LIMITE_CONNEXION", default="10/min")},
+    "DEFAULT_THROTTLE_RATES": {
+        "connexion": env("LIMITE_CONNEXION", default="10/min"),
+        "erreurs": "60/hour",
+    },
     "NUM_PROXIES": 1,
 }
 SPECTACULAR_SETTINGS = {
@@ -111,3 +116,7 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
 }
+
+# Suivi des erreurs. Sans adresse, rien n'est envoyé (développement, tests).
+if SENTRY_DSN := env("SENTRY_DSN", default=""):
+    demarrer_suivi(SENTRY_DSN)

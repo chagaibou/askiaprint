@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Schemas } from "./api/client";
+import { envoyerErreurs, signaler } from "./erreurs";
 import { type BaseLocale, enregistrerOperation, ouvrirBase } from "./local/base";
 import { type EtatSynchronisation, etatApresErreur, synchroniser } from "./local/synchronisation";
 import type { ManifesteModule } from "./modules";
@@ -119,9 +120,13 @@ export function SessionProvider({ modules, children }: { modules: ManifesteModul
       try {
         await synchroniser(base, { utilisateurId, appareilId: identifiantAppareil(organisationId) });
         setEtat("a_jour");
+        void envoyerErreurs();
       } catch (erreur) {
         const suite = etatApresErreur(erreur);
-        if (suite === "erreur") console.error(erreur);
+        if (suite === "erreur") {
+          console.error(erreur);
+          signaler(erreur);
+        }
         setEtat(suite);
       }
     });

@@ -54,6 +54,12 @@ jobs:
       - run: npm run types
       - run: npm test
 
+  sauvegarde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sauvegarde/essayer.sh
+
   bout-en-bout:
     runs-on: ubuntu-latest
     env:

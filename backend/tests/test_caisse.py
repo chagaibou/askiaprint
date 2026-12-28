@@ -187,6 +187,28 @@ def test_qui_peut_tenir_la_caisse(askia):
     assert "caisses" not in api.get("/api/v1/synchronisation/references").data["jeux"]
 
 
+def test_le_vendeur_cloture_sans_voir_l_argent_attendu(askia, copie):
+    vendeur = askia.employe(Role.VENDEUR)
+    api = askia.api(vendeur)
+    caisse = ouverture(askia, cree_le=il_y_a(hours=8))
+    explication = operation("caisse.expliquer", {"id": caisse["donnees"]["id"], "motif": "x"})
+    envoi = askia.envoyer(
+        caisse,
+        nouvelle_vente(askia, ligne(copie)),
+        cloture(caisse, 9_000),
+        explication,
+        utilisateur=vendeur,
+    )
+    assert [statut for statut, _ in resultats(envoi)] == ["appliquee"] * 3 + ["refusee"]
+
+    [vue] = api.get("/api/v1/synchronisation/references").data["jeux"]["caisses"]
+    assert (vue["cloture"]["par"], vue["lignes"], vue["explications"]) == ("Vendeur", [], [])
+    assert api.get("/api/v1/caisse/", {"avant": il_y_a(hours=0)}).status_code == 403
+    # Les responsables, eux, voient l'écart.
+    [lue] = caisses(askia)
+    assert next(x for x in lue["lignes"] if x["moyen"] == "especes")["ecart"] < 0
+
+
 def test_une_imprimerie_ne_touche_pas_la_caisse_d_une_autre(askia, autre):
     caisse = ouverture(askia)
     askia.envoyer(caisse)

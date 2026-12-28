@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
@@ -7,9 +8,15 @@ from noyau.modeles import ModeleIsole
 from noyau.registre import Role
 
 
+def normaliser_identifiant(identifiant: str) -> str:
+    """« 76 00 00 00 » et « 76000000 » sont le même téléphone ; un e-mail garde ses signes."""
+    identifiant = identifiant.strip().lower()
+    return identifiant if "@" in identifiant else re.sub(r"[\s.()-]", "", identifiant)
+
+
 class GestionnaireUtilisateurs(BaseUserManager):
     def create_user(self, identifiant, password, **champs):
-        utilisateur = self.model(identifiant=identifiant.strip().lower(), **champs)
+        utilisateur = self.model(identifiant=normaliser_identifiant(identifiant), **champs)
         utilisateur.set_password(password)
         utilisateur.save()
         return utilisateur
@@ -31,6 +38,8 @@ class Utilisateur(AbstractBaseUser):
     nom = models.CharField(max_length=120)
     role = models.CharField(max_length=20, choices=Role.choices)
     is_active = models.BooleanField("actif", default=True)
+    # Donné par le propriétaire : la personne doit choisir le sien avant de travailler.
+    mot_de_passe_provisoire = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     objects = GestionnaireUtilisateurs()

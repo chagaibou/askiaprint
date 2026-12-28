@@ -21,10 +21,12 @@ Orange Money et Moov Money se calculent pareil, en partant de zéro. Chaque moye
 
 ## Qui peut quoi
 
-| Action | Propriétaire | Gérant | Opérateur |
-| --- | --- | --- | --- |
-| Voir les caisses et les écarts | oui | oui | non |
-| Ouvrir, clôturer, expliquer un écart | oui | oui | non |
+| Action | Propriétaire | Gérant | Vendeur | Opérateur |
+| --- | --- | --- | --- | --- |
+| Ouvrir, compter et clôturer | oui | oui | oui | non |
+| Voir l'argent attendu et les écarts, les expliquer | oui | oui | non | non |
+
+Le vendeur compte et clôture sans voir l'argent attendu ni l'écart : l'attendu tient compte des dépenses, qu'il ne voit pas. Le serveur ne lui envoie pas ces montants. L'écart s'affiche chez le gérant et le propriétaire, « à expliquer ».
 
 ## Les règles
 

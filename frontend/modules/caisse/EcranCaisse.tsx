@@ -44,13 +44,15 @@ export function EcranCaisse() {
         ) : (
           <CaisseFermee precedente={cloturees[0]} />
         )}
-        <Historique cloturees={cloturees} onExpliquer={peut("caisse.cloturer") ? setAJustifier : undefined} />
+        {peut("caisse.controler") && <Historique cloturees={cloturees} onExpliquer={setAJustifier} />}
       </div>
     </>
   );
 }
 
 function CaisseEnCours({ caisse, onCloturer }: { caisse: CaisseAffichee; onCloturer?: () => void }) {
+  // Un vendeur ne reçoit pas les montants : l'argent attendu révélerait les dépenses.
+  const controle = useSession().peut("caisse.controler");
   const recu = caisse.lignes.map(({ moyen, attendu, sorti }) => ({
     moyen,
     montant: attendu + sorti - (moyen === "especes" ? caisse.fond : 0),
@@ -60,24 +62,28 @@ function CaisseEnCours({ caisse, onCloturer }: { caisse: CaisseAffichee; onClotu
   return (
     <Carte>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm text-texte-secondaire">Reçu depuis l’ouverture</h2>
+        <h2 className="text-sm text-texte-secondaire">{controle ? "Reçu depuis l’ouverture" : "Caisse"}</h2>
         {caisse.enAttente ? <Statut ton="attente">En attente</Statut> : <Statut ton="succes">Ouverte</Statut>}
       </div>
-      <p className="text-3xl font-semibold">
-        {formaterMontant(recu.reduce((total, { montant }) => total + montant, 0))}
-      </p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        {recu.map(({ moyen, montant }) => (
-          <div key={moyen}>
-            <dt className="text-texte-secondaire">{libelleMoyen(moyen)}</dt>
-            <dd className="font-medium">{formaterMontant(montant)}</dd>
-          </div>
-        ))}
-      </dl>
-      {sorti > 0 && (
-        <p className="mt-3 border-t border-trait pt-3 text-sm">
-          Dépensé ou remis au propriétaire : <span className="font-medium">{formaterMontant(sorti)}</span>
-        </p>
+      {controle && (
+        <>
+          <p className="text-3xl font-semibold">
+            {formaterMontant(recu.reduce((total, { montant }) => total + montant, 0))}
+          </p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+            {recu.map(({ moyen, montant }) => (
+              <div key={moyen}>
+                <dt className="text-texte-secondaire">{libelleMoyen(moyen)}</dt>
+                <dd className="font-medium">{formaterMontant(montant)}</dd>
+              </div>
+            ))}
+          </dl>
+          {sorti > 0 && (
+            <p className="mt-3 border-t border-trait pt-3 text-sm">
+              Dépensé ou remis au propriétaire : <span className="font-medium">{formaterMontant(sorti)}</span>
+            </p>
+          )}
+        </>
       )}
       <p className="mt-3 text-sm text-texte-secondaire">
         Ouverte par {caisse.ouverture.par} le {formaterDate(caisse.ouverture.le)}, avec{" "}
@@ -113,7 +119,7 @@ function CaisseFermee({ precedente }: { precedente?: CaisseAffichee }) {
   return (
     <Carte>
       <Statut ton="neutre">Caisse fermée</Statut>
-      {precedente && precedente.caisse_fermee.nombre > 0 && (
+      {peut("caisse.controler") && precedente && precedente.caisse_fermee.nombre > 0 && (
         <p className="mt-2">
           <OperationsCaisseFermee cumul={precedente.caisse_fermee} /> Compte les
           espèces telles qu’elles sont maintenant.
@@ -133,7 +139,8 @@ function CaisseFermee({ precedente }: { precedente?: CaisseAffichee }) {
 }
 
 function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFermer: () => void }) {
-  const { etat, ecrire } = useSession();
+  const { etat, peut, ecrire } = useSession();
+  const controle = peut("caisse.controler");
   const [comptes, setComptes] = useState<Partial<Record<Moyen, number | null>>>({});
   const [explication, setExplication] = useState("");
   const [compare, setCompare] = useState(false);
@@ -148,13 +155,14 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
 
   async function soumettre(event: FormEvent) {
     event.preventDefault();
-    if (!compare) return setCompare(true);
+    if (controle && !compare) return setCompare(true);
     setEnCours(true);
     try {
       await ecrire("caisse.cloturer", {
         id: caisse.id,
-        comptes: lignes.map(({ moyen, compte }) => ({ moyen, montant: compte })),
-        explication: enEcart ? explication.trim() : "",
+        // Pas depuis `lignes` : elles sont vides pour un vendeur.
+        comptes: MOYENS.map(({ code }) => ({ moyen: code, montant: comptes[code] ?? 0 })),
+        explication: controle && enEcart ? explication.trim() : "",
       });
       onFermer();
     } finally {
@@ -200,7 +208,9 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
         ) : (
           <Carte className="space-y-4">
             <p className="text-sm text-texte-secondaire">
-              Compte d’abord. L’application compare ensuite avec les ventes et les dépenses.
+              {controle
+                ? "Compte d’abord. L’application compare ensuite avec les ventes et les dépenses."
+                : "Compte l’argent et écris ce que tu trouves. Le gérant ou le propriétaire vérifie ensuite."}
             </p>
             {MOYENS.map(({ code, libelle }) => (
               <ChampMontant
@@ -213,11 +223,13 @@ function FormulaireCloture({ caisse, onFermer }: { caisse: CaisseAffichee; onFer
               />
             ))}
             <p className="text-sm text-texte-secondaire">
-              Pour Orange Money et Moov Money, additionne les paiements reçus depuis l’ouverture, moins ce que tu as
-              dépensé avec.
+              Pour Orange Money et Moov Money, additionne les paiements reçus depuis l’ouverture
+              {controle && ", moins ce que tu as dépensé avec"}.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Bouton type="submit">Comparer avec les ventes</Bouton>
+              <Bouton type="submit" disabled={enCours}>
+                {controle ? "Comparer avec les ventes" : "Clôturer"}
+              </Bouton>
               <Bouton variante="secondaire" onClick={onFermer}>
                 Retour
               </Bouton>
@@ -305,7 +317,7 @@ function Historique({
   onExpliquer,
 }: {
   cloturees: CaisseAffichee[];
-  onExpliquer?: (id: string) => void;
+  onExpliquer: (id: string) => void;
 }) {
   const [anciennes, setAnciennes] = useState<Caisse[]>([]);
   const [message, setMessage] = useState("");
@@ -339,7 +351,7 @@ function Historique({
         <ul className="divide-y divide-trait">
           {cloturees.map((caisse) => (
             <LigneCaisse key={caisse.id} caisse={caisse} enAttente={caisse.enAttente}>
-              {onExpliquer && aExpliquer(caisse) && (
+              {aExpliquer(caisse) && (
                 <button
                   type="button"
                   onClick={() => onExpliquer(caisse.id)}

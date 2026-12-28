@@ -8,6 +8,8 @@ export interface Ecran {
   icone: LucideIcon;
   /** Aucune permission : visible par toute personne connectée. */
   permission?: string;
+  /** Ouvert par un lien, sans prendre de place dans le menu. */
+  horsMenu?: boolean;
   composant: ComponentType;
 }
 

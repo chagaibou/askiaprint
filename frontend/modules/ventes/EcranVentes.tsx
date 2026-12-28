@@ -3,15 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, HorsLigne } from "@/noyau/api/client";
-import { formaterHeure, formaterMontant, jourDe } from "@/noyau/format";
+import { formaterDate, formaterHeure, formaterMontant, jourDe } from "@/noyau/format";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Champ, Statut, Titre, Vide } from "@/noyau/ui";
-import { aPrixChange, estSousMinimum, estSurLAppareil, formaterEcart, libelleMode, numeroRecu, resumer, type Vente, type VenteAffichee } from "./donnees";
+import { aPrixChange, estSousMinimum, estSurLAppareil, formaterEcart, libelleMode, numeroRecu, peutAnnuler, resumer, type Vente, type VenteAffichee } from "./donnees";
 import { Recu, RecuRecent } from "./Recu";
 import { useVentesDuJour } from "./useVentes";
 
 export function EcranVentes() {
-  const { peut } = useSession();
   const router = useRouter();
   const recu = useSearchParams().get("recu");
   const aujourdHui = jourDe(new Date());
@@ -37,7 +36,7 @@ export function EcranVentes() {
             key={jour}
             jour={jour}
             onRecu={(vente) => router.push(`/ventes?recu=${vente.id}`)}
-            onAnnuler={peut("ventes.annuler") ? setAAnnuler : undefined}
+            onAnnuler={setAAnnuler}
           />
         ) : (
           <VentesAnciennes key={jour} jour={jour} />
@@ -133,6 +132,7 @@ function Journee({ ventes, ...actions }: { ventes: VenteAffichee[] } & Actions) 
 const STYLE_ACTION = "inline-flex min-h-12 cursor-pointer items-center text-sm text-primaire underline";
 
 function LigneVente({ vente, onRecu, onAnnuler }: { vente: VenteAffichee } & Actions) {
+  const { moi, peut } = useSession();
   const { annulation, lignes } = vente;
   const barre = annulation ? "line-through" : "";
   return (
@@ -172,14 +172,14 @@ function LigneVente({ vente, onRecu, onAnnuler }: { vente: VenteAffichee } & Act
       </div>
       {annulation && (
         <p className="mt-1 text-sm">
-          Annulée par {annulation.par} : {annulation.motif}
+          Annulée par {annulation.par} le {formaterDate(annulation.cree_le)} : {annulation.motif}
         </p>
       )}
       <div className="flex flex-wrap gap-x-6">
         <button type="button" onClick={() => onRecu(vente)} className={STYLE_ACTION}>
           {numeroRecu(vente)}
         </button>
-        {!annulation && onAnnuler && (
+        {onAnnuler && peutAnnuler(vente, moi.id, peut) && (
           <button type="button" onClick={() => onAnnuler(vente)} className={STYLE_ACTION}>
             Annuler cette vente
           </button>

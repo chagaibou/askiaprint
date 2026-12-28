@@ -71,7 +71,7 @@ def test_tout_exige_une_connexion(chemin):
 
 def test_les_permissions_suivent_le_role(askia):
     permissions = askia.api(askia.employe(Role.OPERATEUR)).get("/api/v1/moi").data["permissions"]
-    assert permissions == ["catalogue.voir", "clients.voir"]
+    assert permissions == ["catalogue.consulter", "catalogue.voir", "clients.voir"]
 
 
 def test_le_journal_montre_les_actions(askia):

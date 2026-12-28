@@ -9,7 +9,7 @@ interface OperationEnvoyee {
   donnees: { nom: string };
 }
 
-const identite = { utilisateurId: "u", appareilId: "a" };
+const identite = { utilisateurId: "u", appareilId: "a", role: "gerant" };
 let base: BaseLocale;
 let recues: OperationEnvoyee[][];
 let serveur: {
@@ -106,4 +106,21 @@ it("oublie les fiches expirées et garde les autres", async () => {
   };
   await synchroniser(base, identite);
   expect((await base.fiches.toArray()).map((fiche) => fiche.id).sort()).toEqual(["c", "recente"]);
+});
+
+it("oublie les fiches qu'un nouveau rôle ne doit plus voir", async () => {
+  serveur.jeux = { ventes: [{ id: "v" }], depenses: [{ id: "d" }] };
+  await synchroniser(base, identite);
+  serveur.jeux = { ventes: [] };
+  await synchroniser(base, identite);
+  expect((await base.fiches.toArray()).map((fiche) => fiche.id)).toEqual(["v"]);
+});
+
+it("relit tout quand le rôle change, sans garder l'ancienne version des fiches", async () => {
+  serveur.jeux = { caisses: [{ id: "c", lignes: ["attendu"] }, { id: "ancienne" }] };
+  await synchroniser(base, identite);
+  serveur.jeux = { caisses: [{ id: "c", lignes: [] }] };
+  await synchroniser(base, { ...identite, role: "vendeur" });
+  expect(serveur.demandes).toEqual([null, null]);
+  expect((await base.fiches.toArray()).map((fiche) => fiche.donnees)).toEqual([{ id: "c", lignes: [] }]);
 });

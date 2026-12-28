@@ -10,7 +10,7 @@ from .services import lister_caisses_avant
 class CaissesVue(VueOrganisation):
     """Les caisses trop anciennes pour être restées sur l'appareil, par pages."""
 
-    permission_requise = "caisse.voir"
+    permission_requise = "caisse.controler"
 
     @extend_schema(parameters=[AvantSerializer], responses=CaisseSerializer(many=True))
     def get(self, request):

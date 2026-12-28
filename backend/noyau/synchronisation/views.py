@@ -3,7 +3,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from noyau.api import VueOrganisation
+from noyau.api import PermissionNommee, VueOrganisation
 from noyau.contexte import ouvrir_contexte
 from noyau.identite.models import Appareil
 
@@ -22,6 +22,12 @@ class OperationsVue(APIView):
     Elle n'ouvre pas de contexte global : chaque opération a sa propre transaction, pour
     qu'une panne au milieu du lot n'annule pas les opérations déjà appliquées.
     """
+
+    # Un mot de passe provisoire bloque l'envoi entier : les saisies restent sur l'appareil,
+    # au lieu d'être refusées une par une.
+    permission_classes = [PermissionNommee]
+    permission_requise = None
+    accepte_mot_de_passe_provisoire = False
 
     @extend_schema(request=LotSerializer, responses=ResultatLotSerializer)
     def post(self, request):

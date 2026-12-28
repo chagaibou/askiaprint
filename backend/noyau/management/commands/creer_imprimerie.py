@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from noyau.contexte import ouvrir_contexte
 from noyau.identite.models import Utilisateur
+from noyau.identite.services import identifiant_pris
 from noyau.organisations.models import Boutique, Organisation
 from noyau.organisations.services import activer_module
 from noyau.registre import Role, registre
@@ -47,7 +48,7 @@ class Command(BaseCommand):
             validate_password(mot_de_passe)
         except ValidationError as erreur:
             raise CommandError(" ".join(erreur.messages)) from erreur
-        if Utilisateur.objects.filter(identifiant=options["identifiant"].strip().lower()).exists():
+        if identifiant_pris(options["identifiant"]):
             raise CommandError("Cet identifiant est déjà utilisé.")
         organisation = creer_imprimerie(
             options["nom"], options["identifiant"], options["proprietaire"], mot_de_passe

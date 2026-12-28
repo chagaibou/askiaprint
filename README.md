@@ -9,6 +9,7 @@ Ce dépôt contient le **socle de la V1** : le noyau commun, les modules Clients
 - [La caisse](docs/caisse.md) : ouvrir, clôturer, et comment l'écart est calculé
 - [Les dépenses](docs/depenses.md) : noter un achat ou de l'argent remis au propriétaire
 - [Le stock](docs/stock.md) : acheter, compter, et voir ce qui manque
+- [Les employés](docs/employes.md) : créer les comptes, choisir les rôles, désactiver
 - [Le tableau de bord](docs/tableau-de-bord.md) : ce que voit le propriétaire, et comment lire les chiffres
 - [Ajouter un module](docs/ajouter-un-module.md) : la marche à suivre
 
@@ -32,7 +33,7 @@ La dernière commande demande un mot de passe, puis crée l'imprimerie et le com
 
 Le mode hors ligne n'est actif que dans la version de production, pas pendant le développement.
 
-Ajouter un employé (rôles : `proprietaire`, `gerant`, `operateur`) :
+Les employés s'ajoutent dans l'écran « Employés » du propriétaire. La même chose par commande (rôles : `proprietaire`, `gerant`, `vendeur`, `operateur`) :
 
 ```sh
 docker compose exec backend python manage.py creer_utilisateur "Awa" --organisation <identifiant affiché à la création> --identifiant 66000000 --role gerant

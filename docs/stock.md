@@ -49,13 +49,13 @@ Annuler l'achat annule sa dépense. L'inverse est refusé : l'argent reviendrait
 
 ## Qui peut quoi
 
-| Action | Propriétaire | Gérant | Opérateur |
-| --- | --- | --- | --- |
-| Voir le stock | oui | oui | non |
-| Ajouter un article, régler ce que consomme une prestation | oui | non | non |
-| Noter un achat, une perte ou un usage interne | oui | oui | non |
-| Compter | oui | oui | non |
-| Annuler une saisie, avec un motif | oui | oui | non |
+| Action | Propriétaire | Gérant | Vendeur | Opérateur |
+| --- | --- | --- | --- | --- |
+| Voir le stock | oui | oui | non | non |
+| Ajouter un article, régler ce que consomme une prestation | oui | non | non | non |
+| Noter un achat, une perte ou un usage interne | oui | oui | non | non |
+| Compter | oui | oui | non | non |
+| Annuler une saisie, avec un motif | oui | oui | non | non |
 
 ## Le calcul
 

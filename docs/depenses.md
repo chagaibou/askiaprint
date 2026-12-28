@@ -15,10 +15,10 @@ La caisse ouvre avec 25 000 FCFA et reçoit 45 000 FCFA de ventes. On achète un
 
 ## Qui peut quoi
 
-| Action | Propriétaire | Gérant | Opérateur |
-| --- | --- | --- | --- |
-| Voir et noter les dépenses et les remises | oui | oui | non |
-| Annuler, avec un motif | oui | oui | non |
+| Action | Propriétaire | Gérant | Vendeur | Opérateur |
+| --- | --- | --- | --- | --- |
+| Voir et noter les dépenses et les remises | oui | oui | non | non |
+| Annuler, avec un motif | oui | oui | non | non |
 
 ## Les règles
 

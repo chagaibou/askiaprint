@@ -6,6 +6,9 @@ from datetime import datetime, timedelta
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
+from noyau.contexte import contexte_actuel
+from noyau.identite.services import a_permission
+
 from .models import Mouvement, Moyen, Session
 from .serializers import CaisseSerializer
 
@@ -157,6 +160,18 @@ def _ids_modifies(sessions, depuis) -> set:
     return ids
 
 
+def _sans_les_montants(caisse: dict) -> dict:
+    """Ce que voit un vendeur : la caisse est ouverte ou fermée, par qui et quand."""
+    vide = {"nombre": 0, "montant": 0}
+    return {
+        **caisse,
+        "lignes": [],
+        "explications": [],
+        "arrives_apres_cloture": vide,
+        "caisse_fermee": vide,
+    }
+
+
 def lister_caisses_recentes(modifies_depuis=None) -> list[dict]:
     """Les caisses à garder sur l'appareil : le dernier mois, et toute caisse encore ouverte."""
     duree = timedelta(days=JOURS_SUR_L_APPAREIL)
@@ -164,8 +179,12 @@ def lister_caisses_recentes(modifies_depuis=None) -> list[dict]:
     if modifies_depuis is not None:
         modifiees = _ids_modifies(sessions, modifies_depuis)
         sessions = [session for session in sessions if session.id in modifiees]
-    return [
+    controle = a_permission(contexte_actuel().utilisateur, "caisse.controler")
+    caisses = []
+    for session in sessions:
+        caisse = decrire(session) if controle else _sans_les_montants(decrire(session))
         # Une caisse ouverte n'expire pas : il faut pouvoir la clôturer.
-        {**decrire(s), "expire_le": (s.cree_le + duree).isoformat()} if _cloture(s) else decrire(s)
-        for s in sessions
-    ]
+        if _cloture(session):
+            caisse["expire_le"] = (session.cree_le + duree).isoformat()
+        caisses.append(caisse)
+    return caisses

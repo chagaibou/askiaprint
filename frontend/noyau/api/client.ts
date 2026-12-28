@@ -35,6 +35,12 @@ export const api = createClient<paths>({
   },
 });
 
+/** Les messages d'une saisie refusée : `{ champ: ["motif"] }` ou `{ detail: "motif" }`. */
+export function lireErreurs(erreur: unknown): string {
+  const motifs = Object.values((erreur ?? {}) as Record<string, string | string[]>).flat();
+  return motifs.filter((motif) => typeof motif === "string").join(" ") || "Le serveur n’a pas pu répondre. Réessaie.";
+}
+
 api.use({
   onRequest({ request }) {
     if (request.method !== "GET") {

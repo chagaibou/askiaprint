@@ -1,5 +1,7 @@
 from modules.catalogue.services import obtenir_prestations
+from noyau.contexte import contexte_actuel
 from noyau.evenements.services import publier
+from noyau.identite.services import a_permission
 from noyau.numerotation.services import numero_suivant
 from noyau.organisations.services import boutique_existe
 from noyau.registre import Resultat
@@ -67,6 +69,11 @@ def annuler(donnees: dict) -> Resultat:
     vente = Vente.objects.select_for_update().filter(id=donnees["id"]).first()
     if vente is None:
         raise RefusOperation("Cette vente n'existe pas.")
+    personne = contexte_actuel().utilisateur
+    if vente.cree_par_id != personne.id and not a_permission(personne, "ventes.annuler_toutes"):
+        raise RefusOperation(
+            "Tu peux annuler seulement tes propres ventes. Demande au gérant ou au propriétaire."
+        )
     if Annulation.objects.filter(vente=vente).exists():
         raise RefusOperation("Cette vente est déjà annulée.")
     avant = VenteSerializer(vente).data

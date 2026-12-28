@@ -10,14 +10,18 @@ from noyau.registre import (
 from . import operations, services
 from .serializers import PrestationCreerSerializer, PrestationModifierSerializer
 
-TOUS = {Role.PROPRIETAIRE, Role.GERANT, Role.OPERATEUR}
-
 MODULE = Module(
     code="catalogue",
     nom="Catalogue",
     niveau=1,
     permissions=(
-        Permission("catalogue.voir", "Voir les prestations et leurs prix", TOUS),
+        # Donne les prix à l'écran de vente, donc à toute personne qui vend.
+        Permission("catalogue.voir", "Connaître les prestations et leurs prix", set(Role)),
+        Permission(
+            "catalogue.consulter",
+            "Ouvrir l'écran des tarifs",
+            {Role.PROPRIETAIRE, Role.GERANT, Role.OPERATEUR},
+        ),
         # Changer un prix change la recette attendue : réservé au propriétaire.
         Permission(
             "catalogue.gerer", "Ajouter une prestation, changer un prix", {Role.PROPRIETAIRE}

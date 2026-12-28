@@ -535,7 +535,7 @@ export interface components {
             remis: number;
             par_categorie: components["schemas"]["CategorieDepenses"][];
         };
-        DonneesOperationRequest: components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"] | components["schemas"]["ArticleCreerRequest"] | components["schemas"]["ArticleModifierRequest"] | components["schemas"]["CompositionDefinirRequest"] | components["schemas"]["AchatCreerRequest"] | components["schemas"]["SortieCreerRequest"] | components["schemas"]["ComptageCreerRequest"] | components["schemas"]["SaisieAnnulerRequest"];
+        DonneesOperationRequest: components["schemas"]["ImprimerieModifierRequest"] | components["schemas"]["ClientCreerRequest"] | components["schemas"]["ClientModifierRequest"] | components["schemas"]["PrestationCreerRequest"] | components["schemas"]["PrestationModifierRequest"] | components["schemas"]["VenteCreerRequest"] | components["schemas"]["VenteAnnulerRequest"] | components["schemas"]["DepenseCreerRequest"] | components["schemas"]["DepenseAnnulerRequest"] | components["schemas"]["CaisseOuvrirRequest"] | components["schemas"]["CaisseCloturerRequest"] | components["schemas"]["CaisseExpliquerRequest"] | components["schemas"]["ArticleCreerRequest"] | components["schemas"]["ArticleModifierRequest"] | components["schemas"]["CompositionDefinirRequest"] | components["schemas"]["AchatCreerRequest"] | components["schemas"]["SortieCreerRequest"] | components["schemas"]["ComptageCreerRequest"] | components["schemas"]["SaisieAnnulerRequest"];
         EntreeAudit: {
             /** Format: uuid */
             readonly id: string;
@@ -566,6 +566,12 @@ export interface components {
          * @enum {string}
          */
         FamilleEnum: "papier" | "reliure" | "encre" | "fourniture";
+        ImprimerieModifierRequest: {
+            nom: string;
+            adresse: string;
+            telephone: string;
+            version: number;
+        };
         JourVentes: {
             /** Format: date */
             jour: string;

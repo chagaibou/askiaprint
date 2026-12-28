@@ -2,7 +2,9 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { Printer } from "lucide-react";
+import Link from "next/link";
 import { formaterDate, formaterMontant } from "@/noyau/format";
+import { useImprimerie } from "@/noyau/imprimerie";
 import { useSession } from "@/noyau/session";
 import { Bouton, Carte, Statut, Titre, Vide } from "@/noyau/ui";
 import { libelleMode, numeroRecu, type VenteAffichee } from "./donnees";
@@ -30,7 +32,8 @@ export function RecuRecent({ id, onFermer }: { id: string; onFermer: () => void 
 }
 
 export function Recu({ vente, onFermer }: { vente: VenteAffichee; onFermer: () => void }) {
-  const { moi } = useSession();
+  const { moi, peut } = useSession();
+  const imprimerie = useImprimerie();
   const boutique = moi.boutiques.length > 1 && moi.boutiques.find(({ id }) => id === vente.boutique_id)?.nom;
   const tva = vente.montant_tva ?? 0;
   return (
@@ -49,8 +52,10 @@ export function Recu({ vente, onFermer }: { vente: VenteAffichee; onFermer: () =
       </div>
       <Carte aria-label="Reçu" className="mx-auto max-w-sm space-y-3 print:m-0 print:rounded-none print:border-0 print:p-0">
         <div className="text-center">
-          <p className="text-lg font-semibold wrap-anywhere">{moi.organisation.nom}</p>
+          <p className="text-lg font-semibold wrap-anywhere">{imprimerie?.nom ?? moi.organisation.nom}</p>
           {boutique && <p className="text-sm">{boutique}</p>}
+          {imprimerie?.adresse && <p className="text-sm wrap-anywhere">{imprimerie.adresse}</p>}
+          {imprimerie?.telephone && <p className="text-sm wrap-anywhere">Tél. {imprimerie.telephone}</p>}
         </div>
         <div className="border-y border-dashed border-trait py-2 text-sm">
           <p className="text-base font-semibold">{numeroRecu(vente)}</p>
@@ -98,6 +103,11 @@ export function Recu({ vente, onFermer }: { vente: VenteAffichee; onFermer: () =
               Tu peux déjà imprimer. Le numéro définitif arrive avec la connexion, et le provisoire reste écrit dessous.
             </p>
           </div>
+        )}
+        {imprimerie && !(imprimerie.adresse && imprimerie.telephone) && peut("imprimerie.gerer") && (
+          <Link href="/imprimerie" className="inline-flex min-h-12 items-center text-primaire underline">
+            Ajouter l’adresse et le téléphone de l’imprimerie
+          </Link>
         )}
         <Bouton variante="secondaire" className="w-full" onClick={onFermer}>
           Voir les ventes
